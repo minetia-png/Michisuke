@@ -1,0 +1,16 @@
+{
+  "name": "みちすけ（6 つのルートから、合う道を一緒に探す）",
+  "short_name": "みちすけ",
+  "description": "チャージ・チェーン間・送金・研究費・税金・公募の 6 つのルートのデータを元に、Claude とチャットで相談して、合う物を薦めてもらう app。キーと会話はこの端末にだけ置く",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4faf3",
+  "theme_color": "#237a36",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon-maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
