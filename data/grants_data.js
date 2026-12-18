@@ -35,6 +35,7 @@
 (function (window) {
   const D = "2026-12-08";
   const D2 = "2026-12-11";   // 実証・防災・機器開発の制度を足した日（Issue #163）
+  const D3 = "2026-12-18";   // 三菱財団 人文科学研究助成の応募要領を読んで直した日（Issue #172）
   window.CRYPTO_LAB_GRANTS = {
     asof: D,
     origin: "2026-12-08 に各制度の公式のページと Web 検索で調べたもの（実証・防災・機器開発の制度は 2026-12-11 に足した。ページを開かず、検索の要約だけで確かめた制度は、カードのリンクの横にそう書いてあります）",
@@ -341,12 +342,15 @@
       },
       {
         id: "mitsubishi_humanities", title: "三菱財団 人文科学研究助成", short: "三菱財団 人文科学",
-        who: ["res"], funder: "zaidan", org: "公益財団法人 三菱財団", cat: "zaidan", field: "人文・社会",
-        amount: "未確認（応募要領に書いてある。読めていない）", max: null, amountShort: "金額は要領で",
-        call: "第 56 回（2027 年度）", opens: "2026-12-01", deadline: "2027-01-08", time: "12:00",
-        summary: "人文科学の分野の研究への助成。",
-        cautions: ["金額と応募できる人は、応募要領で確かめる（期限だけを公式のページで読んだ）", "自然科学研究助成との複数の応募はできない"],
-        sources: [{ url: "https://www.mitsubishi-zaidan.jp/support/humanities.html", title: "三菱財団 人文科学研究助成", retrieved: D }]
+        who: ["res"], funder: "zaidan", org: "公益財団法人 三菱財団", cat: "zaidan", field: "人文科学と、それに関連する分野からなる人文社会系研究の全般",
+        amount: "一般助成は 1 件の上限 500 万円、大型連携研究助成は 1 件の上限 1,000 万円。合わせて総額約 9,500 万円・採択は合計 44 件ほどを予定（うち大型連携研究助成は 1〜2 件ほど。採択の無いこともある）", max: 10000000,
+        period: "1 年が原則（事情により 2 年も可。大型連携研究助成は 3 年まで認めることがある）。開始は 2027 年 10 月が原則で、2028 年 4 月までで選べる",
+        cond: "個人（少人数のグループを含む）か法人・団体。代表研究者が日本に住み、国内に続けて使える研究の拠点がある（国籍は問わない）。大型連携研究助成は、異なる専門の研究者（実践者）のチーム",
+        call: "第 56 回（2027 年度）", opens: "2026-12-01", deadline: "2027-01-08", time: "12:00（正午。厳守）",
+        // 要領の「実証研究」の語は書かない（タグの「実証」〔PoC・社会実装〕が付いてしまう。#172）
+        summary: "人文社会系の基礎的で着実な研究への助成。一般助成のほかに、異なる専門の研究者がチームを作って社会的な課題に挑む大型連携研究助成がある。",
+        cautions: ["営利企業とその関係者は応募できない（協同研究者にもなれない）", "同じ年度の財団のほかの助成（自然科学・社会福祉・文化財保存修復を含む）と重ねて応募できない。協同研究者の兼務も不可", "代表研究者・協同研究者への謝金と、所属の組織の間接経費・一般管理費は対象にならない", "財団のサイトの WEB システムで出す。「最重要論文」を出し、所属機関のある個人は所属機関の長の承諾書も出す"],
+        sources: [{ url: "https://www.mitsubishi-zaidan.jp/support/data/2027humanities-app-gui.pdf", title: "第 56 回（2027 年度）三菱財団 人文科学研究助成 応募要領", retrieved: D3 }, { url: "https://www.mitsubishi-zaidan.jp/support/humanities.html", title: "三菱財団 人文科学研究助成", retrieved: D }]
       },
       {
         id: "daiichisankyo_pi", title: "第一三共生命科学研究振興財団 PI セットアップ研究助成", short: "第一三共 PI 助成",
@@ -937,7 +941,7 @@
       ]
     },
     mitsubishi_humanities: {
-      stat: { text: "2024 年度: 応募 290 件・採択 33 件（8,500 万円）", url: "https://www.mitsubishi-zaidan.jp/support/data/2025humanities-app-gui.pdf", checked: "search" },
+      stat: { text: "2024 年度: 応募 290 件・採択 33 件（8,500 万円）、2025 年度: 応募 323 件・採択 37 件（9,500 万円）、2026 年度: 応募 348 件・採択 44 件（9,500 万円）", url: "https://www.mitsubishi-zaidan.jp/support/data/2027humanities-app-gui.pdf", retrieved: D3 },
       trend: "考古学・歴史から、法学・行政、AI やデータを使う人文の研究まで、幅広い分野が採択されている。",
       cases: [
         { year: "2025 年度", title: "AI-OCRを活用した山寺立石寺・木札の考古学的調査とデータベースの構築", org: "山形大学", who: "大学の研究者（教授）", kind: "society", summary: "山寺（立石寺）の木札を、AI で文字を読み取る技術を使って調べ、データベースにまとめる研究。", url: "https://www.mitsubishi-zaidan.jp/support/list/2025-humanities.pdf" },
