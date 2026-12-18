@@ -28,7 +28,7 @@
       <div id="chatLog" class="chatLog" aria-live="polite"></div>
       <p id="chatMsg" class="note" role="status"></p>
       <p id="chatErr" class="error" role="alert"></p>
-      <p class="note" id="keyHint" hidden>🔑 先に ⚙️ 設定で Claude の API キーを入れてください。</p>
+      <p class="note" id="keyHint" hidden>🔑 AI に相談するには、⚙️ 設定で Claude の API キーを入れてください。キーが無くても、<button type="button" id="goBrowse" class="linkBtn">🔎 キーなしで探す</button> で、同じデータを言葉で絞って確かめられます。</p>
       <div class="sendRow">
         <textarea id="chatIn" rows="2" maxlength="2000" aria-label="みちすけに相談する"></textarea>
         <button type="button" id="chatGo" class="primary" aria-label="送る">送る</button>
@@ -38,6 +38,19 @@
         <button type="button" id="chatClear" class="danger">この種類の相談を消す</button>
       </div>
       <p class="note">相談は種類（チャージ・チェーン・送金・研究費・税金・公募）ごとに分かれます。AI に送るのは、選んだ種類のデータ・書いた文・その種類の前の会話（8 つまで）・⚙️ 設定の「使う人の前提」です。薦めた物のカードとリンクは、この app のデータから出します（AI が書いた URL は使いません）。AI の案はまちがうことがあり、データも調べた日の時点のものです。申し込む・使う前に、公式のページで確かめてください。パスワード・カード番号・口座番号・秘密鍵は書かないでください。</p>
+    </section>
+
+    <!-- キーなしで探す（#184）: AI を使わずに、この端末のデータを言葉で絞って並べる。どこにも送らない -->
+    <section id="browseView" class="view" data-screen="michi.browse" hidden>
+      <h2 class="appName">🔎 キーなしで探す <small>API キーを使わずに、データを確かめる</small></h2>
+      <div class="chips" id="browseChips" role="group" aria-label="探す種類"></div>
+      <div class="row">
+        <input type="search" id="browseQ" maxlength="100" placeholder="例: PayPay 東京都" aria-label="探す言葉（空白で区切ると、全部を含む物だけ）">
+      </div>
+      <label class="check"><input type="checkbox" id="browseEnded"> 終わった物（受付終了を含む）も出す</label>
+      <p id="browseNote" class="note" role="status"></p>
+      <ol id="browseList" class="picks"></ol>
+      <p class="note">ここは AI を使わず、この app と一緒に配っているデータを、この端末の中で絞って並べるだけです（何も送りません。探した言葉も残しません）。並びは、いま使える → これから → いつでも → 期限が未確認 → 終わった の順で、同じ中では還元率・金額の大きい順です。データは調べた日の時点のものです。使う前に ↗ 公式のページで確かめてください。</p>
     </section>
 
     <!-- 設定 -->
@@ -77,6 +90,7 @@
 
   <nav class="tabs" data-screen="michi.tabs">
     <button type="button" data-tab="chat" class="on" aria-label="相談"><span class="tabIcon" aria-hidden="true">💬</span><span class="tabName">相談</span></button>
+    <button type="button" data-tab="browse" aria-label="キーなしで探す"><span class="tabIcon" aria-hidden="true">🔎</span><span class="tabName">探す</span></button>
     <button type="button" data-tab="settings" aria-label="設定"><span class="tabIcon" aria-hidden="true">⚙️</span><span class="tabName">設定</span></button>
   </nav>
 

@@ -8,7 +8,7 @@
   "use strict";
 
   // アプリのバージョン。sw.js の VERSION と同じ文字にする（テストで確かめる）。中身を変えたら両方を上げる。
-  const APP_VERSION = "crypto_lab_michi-v1";
+  const APP_VERSION = "crypto_lab_michi-v2";
   function parseSwVersion(text) {
     const m = /const VERSION = "([^"]+)"/.exec(String(text || ""));
     return m ? m[1] : null;
@@ -184,6 +184,9 @@
     if (topicId === "charge") {
       const p = obj(x.period), from = dateOf(p.from), to = dateOf(p.to);
       if (to && t && to < t) return mk("ended", "終わった（" + to + " まで）");
+      // 受付の終わり（#184。チャージルートの closed）: 申込・販売・エントリーが終わったものは、これから始める人には薦めない
+      const c = obj(x.closed), shut = dateOf(c.at);
+      if (shut && t && (/T/.test(String(c.at)) ? shut < t : shut <= t)) return mk("ended", "受付終了（" + (str(c.text, 60) || shut) + "）");
       if (from && t && from > t) return mk("before", "これから（" + from + " から" + (to ? " " + to + " まで" : "") + "）");
       if (to) return mk("open", to + " まで" + left(to));
       return x.monthly ? mk("open", "毎月") : mk("any", "期間の決まりなし");
@@ -307,6 +310,45 @@
     let url = "", searchOnly = false;
     for (const s of arr(item.sources, 6)) { url = safeUrl(obj(s).url); if (url) { searchOnly = obj(s).checked === "search"; break; } }
     return { id: p.id, title: p.title, head: p.head, state: p.state, sub: p.sub, url, searchOnly };
+  }
+
+  // ---- API キーなしで探す（#184）。この端末のデータだけで絞って並べる。AI にも、どこにも送らない ----
+  const BROWSE_MAX = 200;   // 一度に出すカードの数
+  const STATE_RANK = { open: 0, before: 1, any: 2, unknown: 3, ended: 4 };
+  const norm = (s) => String(s || "").normalize("NFKC").toLowerCase();
+  /** 探す言葉を語に分ける（空白・読点で区切る。10 語まで）。 */
+  function browseWords(q) { return norm(q).split(/[\s、,，]+/).filter(Boolean).slice(0, 10); }
+  /** 項目の探す対象の文（題・金額や還元・状態・道筋・要点・概要・注意点）。 */
+  function haystack(topicId, data, item, today) {
+    const p = partsOf(topicId, data, item, today), x = obj(item);
+    return norm([p.id, p.title, p.head, p.state.text, p.sub, p.summary].concat(p.bits, arr(x.cautions, 30).map((c) => str(c, 400))).join(" "));
+  }
+  /** 並べるときの値（大きいほど先）。チャージは還元率（無ければ段の足し算）、ほかは金額の上限。分からなければ 0。 */
+  function browseValue(topicId, item) {
+    const x = obj(item);
+    if (topicId === "charge") {
+      if (typeof x.rate === "number") return x.rate;
+      return arr(x.steps, 12).reduce((a, s) => a + (typeof obj(s).rateValue === "number" ? s.rateValue : 0), 0);
+    }
+    return typeof x.max === "number" ? x.max : 0;
+  }
+  /**
+   * キーなしの一覧 { cards: [{ id, title, head, state, sub, url, searchOnly, bits }], total（種類の全部）, matched（言葉に合った数）, hiddenEnded（隠した終わった物）, words }。
+   * 並びは、いま使える → これから → いつでも → 期限が未確認 → 終わった、同じ中では還元率・金額の大きい順、同じならデータの順。
+   * o.q: 探す言葉（全部の語を含むものだけ）。o.ended: 終わった物も出すなら true。
+   */
+  function browse(topicId, data, today, o) {
+    const d = obj(data), items = itemsOf(topicId, d), words = browseWords(obj(o).q), withEnded = obj(o).ended === true;
+    const rows = [];
+    items.forEach((x, i) => {
+      if (words.length) { const h = haystack(topicId, d, x, today); if (!words.every((w) => h.includes(w))) return; }
+      const p = partsOf(topicId, d, x, today);
+      rows.push({ x, p, i, rank: STATE_RANK[p.state.key] === undefined ? 3 : STATE_RANK[p.state.key], v: browseValue(topicId, x) });
+    });
+    const shown = rows.filter((r) => withEnded || r.p.state.key !== "ended");
+    shown.sort((a, b) => a.rank - b.rank || b.v - a.v || a.i - b.i);
+    const cards = shown.slice(0, BROWSE_MAX).map((r) => Object.assign(cardOf(topicId, d, r.p.id, today) || {}, { bits: r.p.bits.filter((b) => !/^道筋 /.test(b)).slice(0, 6) }));
+    return { cards, total: items.length, matched: rows.length, hiddenEnded: rows.length - shown.length, words };
   }
 
   // ---- 道具（AI が、項目の全部の中身を頼む。この端末のデータから返す。通信しない）----
@@ -450,6 +492,7 @@
     validModel, validKey, buildRequest, safeUrl, cut,
     dateOf, localDate, dayNum, daysLeft, dateLabel, leftText, yen,
     itemsOf, nodeName, stateOf, partsOf, lineOf, hopLine, fullOf, catalog, overview, cardOf,
+    BROWSE_MAX, browseWords, browse,
     READ_TOOL, toolsFor, runTool,
     rules, systemFor, validProfile, userText, historyMessages,
     readReply, toolResults, splitReply, parseAnswer, esc,

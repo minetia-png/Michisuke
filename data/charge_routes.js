@@ -12,6 +12,9 @@
 //     au PAY（auかんたん決済）・ANA Pay へのチャージを対象外にしている（JCB 公式）ので、JCB のクレカを入口にする 4 本の JCB の段を 0 にした。
 //     JAL Pay ルートは au PAY → ワンバンクの 1% が成り立たず 2.6% → 0.6%。三井住友ゴールド NL は通常の 0.5% を外した。みずほ楽天は V ポイント Pay → Suica の 0.5% を外した。
 //     公式で確かめられないものは cautions に「6. ソースが確認できない」と書き、rateValue に入れていない。cautions の頭の番号は欠陥の種類（1〜6）。
+//   #184（2026-12-19）: 公式のページを開き直した（終わったものと、2026-12-09 に点検した 6 本の JCB・JAL・au の FAQ は除く）。茅ヶ崎市・サンリブシティ小倉の商品券は完売、
+//     12 月のエアウォレットはエントリーが終わり、はばタンPay＋ は申込が終わったので、closed を書いた（期間の中でも、これから始める人には「受付終了」と出し、隠す）。
+//     2027 年 1 月に始まる秋田市（PayPay 最大 30%）と石岡市（PayPay 最大 10%）を足した（31 本）。ほかの値は 12-19 に開いたページと同じだった。
 //
 // 形:
 //   nodes: { <id>: { name, short（地図の箱に出す短い名前。無ければ name）, kind } }   kind: card（クレカ）| bank（銀行口座）| cash（現金）| wallet（チャージして払うもの）| prepaid（プリペイド）| store（店で買う）| apply（申込）
@@ -24,6 +27,8 @@
 //     period:  { from: "YYYY-MM-DD", to: "YYYY-MM-DD" }（両端を含む）。無ければ null（いつでも）
 //     earlyEnd: { was: "YYYY-MM-DD", text } 早期終了で前倒しされたとき（#64）。period.to は前倒しした終わりの日、was は元の終わりの日。無ければ書かない
 //               画面の期限に「早期終了」と元の日が出る
+//     closed:  { at: "YYYY-MM-DD" | "YYYY-MM-DDTHH:MM", text } 期間の中でも、申込・販売（完売）・エントリーが終わったとき（#184）。at は終わった時刻か、
+//              終わっているのを公式のページで確かめた日。at を過ぎると「受付終了」と出て、期限切れと同じく隠す（済ませた人は期間の終わりまで使える）。無ければ書かない
 //     monthly: { fromDay, toDay } 毎月この日から（翌月の）この日まで。無ければ null
 //     deadlines: [{ label, at: "YYYY-MM-DD" | "YYYY-MM-DDTHH:MM" }]   申込・利用・抽選などの期限
 //     area:    { pref: "都道府県", city: "市区町村"（無くてよい） }  その地域の店だけで使えるもの。全国で使えるなら書かない（#35 の返事。画面の「地域」で絞る）
@@ -39,8 +44,8 @@
 //   }]
 (function (window) {
   window.CRYPTO_LAB_CHARGE = {
-    asof: "2026-12-09",
-    origin: "Issue #17 の本文と返事（利用者が参考として書いた情報）と、#35・#62 で公式のページを確かめて足したキャンペーン。2026-12-09 に仕様書の 6 つの欠陥の観点で点検し直した",
+    asof: "2026-12-19",
+    origin: "Issue #17 の本文と返事（利用者が参考として書いた情報）と、#35・#62・#184 で公式のページを確かめて足したキャンペーン。2026-12-09 に仕様書の 6 つの欠陥の観点で点検し直し、2026-12-19 に公式のページを開き直した",
     nodes: {
       cash_atm: { name: "現金（ATM）", kind: "cash" },
       card_jcb: { name: "JCB のクレカ", kind: "card" },
@@ -98,9 +103,10 @@
           "対象外: Suica へのチャージ・定期券の購入・teppay JCB プリカでのネット決済",
           "公式のページ（2026-11-16 確認）: 予算の上限に達すると、期間中でも予告なく早期に終わることがある",
           "公式のページ（2026-11-28 確認）: 値は前と同じ。終わった・予算に達したという知らせは無い。ページの上限は「1 人 5,000pt」で、「2.5 万円の利用」はそれを 20% で割った値",
-          "公式のページ（2026-12-05 確認）: 「早期終了のお知らせ」が出ていた。想定を上回る利用のため、終了日を 12/13（日）に前倒し。予算に達すると、それより前に予告なく終わることもある"
+          "公式のページ（2026-12-05 確認）: 「早期終了のお知らせ」が出ていた。想定を上回る利用のため、終了日を 12/13（日）に前倒し。予算に達すると、それより前に予告なく終わることもある",
+          "公式のページ（2026-12-19 確認）: 12/13 で終わった。値は前と同じ"
         ],
-        sources: [{ url: "https://www.teppay.jp/campaign-pointrewards-cp/", title: "みんなでteppay！20％還元キャンペーン（teppay）", retrieved: "2026-12-05" }]
+        sources: [{ url: "https://www.teppay.jp/campaign-pointrewards-cp/", title: "みんなでteppay！20％還元キャンペーン（teppay）", retrieved: "2026-12-19" }]
       },
       {
         area: { pref: "兵庫県" },
@@ -110,6 +116,7 @@
         minPerTx: null, maxPerTx: null,
         period: { from: null, to: "2027-02-28" }, monthly: null,
         deadlines: [{ label: "申込", at: "2026-12-08T20:00" }, { label: "利用", at: "2027-02-28T23:59" }],
+        closed: { at: "2026-12-08T20:00", text: "申込は 12/8 20:00 まで" },
         entry: true,
         steps: [
           { nodes: ["habatan_apply"], rate: "", how: "申込（12/8 20:00 まで）" },
@@ -120,9 +127,10 @@
           "申込の期限 12/8 20:00、利用の期限 2/28 23:59",
           "チャージの元（何で払うか）は元の資料に書かれていない",
           "公式のページ（2026-11-16 確認）: 第 6 弾。1 口 6,250 円分を 5,000 円で販売（プレミアム率 25%）、1 人 4 口まで。申込は 11/12〜12/8、利用は 12/23〜2/28",
-          "公式のページ（2026-11-28 確認）: 値は前と同じ。申込は 11/12 9:00 から。抽選か先着かは書かれていない"
+          "公式のページ（2026-11-28 確認）: 値は前と同じ。申込は 11/12 9:00 から。抽選か先着かは書かれていない",
+          "公式のページ（2026-12-19 確認）: 申込に「終了しました」が付いた。チャージ（入金）は 12/23〜1/31、利用は 12/23〜2/28。値は前と同じ"
         ],
-        sources: [{ url: "https://web.pref.hyogo.lg.jp/sr07/habatanpay6.html", title: "はばタンPay＋ 第6弾（兵庫県）", retrieved: "2026-11-28" }]
+        sources: [{ url: "https://web.pref.hyogo.lg.jp/sr07/habatanpay6.html", title: "はばタンPay＋ 第6弾（兵庫県）", retrieved: "2026-12-19" }]
       },
       {
         id: "airwallet_15", title: "エアウォレット（COIN+）の QR 決済 15% 還元",
@@ -203,10 +211,11 @@
           "店頭のレジでファミペイのバーコード決済が必須。特典ポイントは進呈月を含む 6 か月後の末日まで有効",
           "Wesmo! は 1 回税込 200 円以上の決済で 0.5%（200 円未満は 0pt）",
           "公式のページ（2026-11-16 確認）: 1.5% の特典の上限は書かれていなかった（上の「3,000pt まで」は元の資料の値）。ファミペイのカード（リアル・バーチャル）や Apple Pay・Google Pay での支払いは対象外",
-          "公式のページ（2026-11-28 確認）: 「開催中」。全体の終わりの年月・1.5% の上限・エントリーの要否は書かれていない（12 月以降も続くかは分からない）"
+          "公式のページ（2026-11-28 確認）: 「開催中」。全体の終わりの年月・1.5% の上限・エントリーの要否は書かれていない（12 月以降も続くかは分からない）",
+          "公式のページ（2026-12-19 確認）: 「毎月25日～翌月3日」のまま。12/25〜1/3 の回の日付は書かれていないが、終わったとも書かれていない。「予告なく変更・中止することがある」とある"
         ],
         sources: [
-          { url: "https://www.family.co.jp/campaign/spot/posa-gmgs-cp.html", title: "毎月25日～翌月3日 POSAカードをファミペイ払いで1.5％還元（ファミリーマート）", retrieved: "2026-12-09" },
+          { url: "https://www.family.co.jp/campaign/spot/posa-gmgs-cp.html", title: "毎月25日～翌月3日 POSAカードをファミペイ払いで1.5％還元（ファミリーマート）", retrieved: "2026-12-19" },
           { url: "https://www.jcb.co.jp/point/pop/excluding.html", title: "J-POINT付与・J-POINTボーナス・JCB一般カード年会費無料条件の集計の対象とならない利用について（JCB）", retrieved: "2026-12-09" }
         ]
       },
@@ -238,14 +247,15 @@
           "1. 単位: JAL Pay から ANA Pay・au PAY・WAON・nanaco・ワンバンクなどへの支払いは 1,000 円＝1 マイル（0.1%）。2025-12-22 確定分から（JAL 公式 FAQ）。ANA Pay の支払いは 200 円＝1 マイル（ANA X 公式 FAQ）。どちらも円ではなくマイルで、0.6% は円とマイルを 1:1 と見た目安",
           "4. 上限・条件（ANA Pay）: チャージは本人確認済みで 1 回・1 日 10 万円、1 か月 30 万円（全手段の合計）。クレカ・デビットのチャージは Visa・JCB・Mastercard・Diners で 3D セキュアが要る（ANA 公式）",
           "2. つながらない（ANA Pay）: 2026-11-05 23:00 頃から新規入会を止め、2026-12-01 から平日 9:00〜17:00 だけ一部再開（登録済みの人は使える。ANA 公式）",
-          "6. ソースが確認できない: ワンバンク（Visa プリペイド）から ANA Pay へのチャージが通るか、ANA Pay から Suica へのチャージ（終わり方の 2 つ目）が認められているかは、公式で確かめられなかった"
+          "6. ソースが確認できない: ワンバンク（Visa プリペイド）から ANA Pay へのチャージが通るか、ANA Pay から Suica へのチャージ（終わり方の 2 つ目）が認められているかは、公式で確かめられなかった",
+          "公式のページ（2026-12-19 確認）: ワンバンクのペアカードの 0.5%（月 1,000 円分まで・エントリー不要）は続いている（終わりの日は書かれていない）。ANA Pay のお知らせのページは「混み合っているか調整中」と出て読めず、12 月以降の変更は確かめられなかった"
         ],
         sources: [
           { url: "https://www.jcb.co.jp/point/pop/excluding.html", title: "J-POINT付与・J-POINTボーナス・JCB一般カード年会費無料条件の集計の対象とならない利用について（JCB）", retrieved: "2026-12-09" },
           { url: "https://faq-jp.jal.co.jp/ja/s/article/jdsp26011501211774230407jmb", title: "JAL Pay｜他社へチャージしたが、200円＝1マイル（0.5%）積算率となっていない（JAL）", retrieved: "2026-12-09" },
           { url: "https://www.au.com/payment/prepaid", title: "au PAY プリペイドカード（au）", retrieved: "2026-12-09" },
           { url: "https://onebank.jp/news/entry/20260630_campaign", title: "【対象者限定】はじめての入金用口座へ入金&決済で1%還元（ワンバンク）", retrieved: "2026-12-09" },
-          { url: "https://onebank.jp/news/entry/deposit-point-rebate", title: "【ペアカード】入金用口座で入金&決済すると、毎月0.5%還元（ワンバンク）", retrieved: "2026-12-09" },
+          { url: "https://onebank.jp/news/entry/deposit-point-rebate", title: "【ペアカード】入金用口座で入金&決済すると、毎月0.5%還元（ワンバンク）", retrieved: "2026-12-19" },
           { url: "https://faq.ana-x.co.jp/faq/anapay/web/knowledge719.html", title: "チャージや支払いでマイルを貯めることはできますか（ANA Pay）", retrieved: "2026-12-09" },
           { url: "https://www.ana.co.jp/ja/jp/amc/ana-pay/usage/charge/", title: "ANA Payの使い方（チャージ方法）（ANA）", retrieved: "2026-12-09" },
           { url: "https://www.ana.co.jp/ja/jp/amc/ana-pay/notice/", title: "ANA Payからのお知らせ（ANA）", retrieved: "2026-12-09" }
@@ -273,10 +283,11 @@
           "6. ソースが確認できない: JAL Pay から WAON にチャージした残高を AEON Pay（コード決済）の支払いに使えるかは、公式で確かめられなかった",
           "合計の還元率は元の資料に書かれていない（段の値を足した目安）",
           "公式のページ（2026-11-16 確認）: 1.5% は 2026-10-20 からの AEON Pay 決済の特典。1 件 200 円以上、毎月末時点の合計 2 万円まで。WAONタッチ・AEON Pay 残高へのチャージは対象外",
-          "公式のページ（2026-11-28 確認）: 値は前と同じ。終わりの日は書かれていない（「予告なく終了する可能性」とある）"
+          "公式のページ（2026-11-28 確認）: 値は前と同じ。終わりの日は書かれていない（「予告なく終了する可能性」とある）",
+          "公式のページ（2026-12-19 確認）: 値は前と同じ（1 件 200 円以上・月 2 万円まで）。終わりの日は書かれていない。毎月 10 日の AEON Pay デーと 10 倍以上の企画の分は対象外で、2 万円にも数えない。特典は翌々月末ごろ"
         ],
         sources: [
-          { url: "https://www.aeon.com/aeonapp/campaign/202611_ap1-5/", title: "AEON Pay決済のご利用でWAON POINT1.5％還元！（イオン）", retrieved: "2026-12-09" },
+          { url: "https://www.aeon.com/aeonapp/campaign/202611_ap1-5/", title: "AEON Pay決済のご利用でWAON POINT1.5％還元！（イオン）", retrieved: "2026-12-19" },
           { url: "https://www.jcb.co.jp/point/pop/excluding.html", title: "J-POINT付与・J-POINTボーナス・JCB一般カード年会費無料条件の集計の対象とならない利用について（JCB）", retrieved: "2026-12-09" },
           { url: "https://faq-jp.jal.co.jp/ja/s/article/jdsp26011501211774230407jmb", title: "JAL Pay｜他社へチャージしたが、200円＝1マイル（0.5%）積算率となっていない（JAL）", retrieved: "2026-12-09" }
         ]
@@ -311,10 +322,11 @@
           "2. つながらない（ANA Pay）: 2026-11-05 23:00 頃から新規入会を止め、2026-12-01 から平日 9:00〜17:00 だけ一部再開（登録済みの人は使える。ANA 公式）",
           "1. 単位: ANA Pay の支払いは 200 円＝1 マイル（ANA X 公式 FAQ）。円とマイルを 1:1 と見た目安",
           "6. ソースが確認できない: ANA Pay から Suica へのチャージ（終わり方の 2 つ目）が公式に認められているかは、確かめられなかった",
-          "公式のページ（2026-11-16 確認）: 年間 100 万円（税込）の利用で翌年以降の年会費が永年無料、毎年 10,000 ポイント。通常の還元は 200 円につき 1 ポイント"
+          "公式のページ（2026-11-16 確認）: 年間 100 万円（税込）の利用で翌年以降の年会費が永年無料、毎年 10,000 ポイント。通常の還元は 200 円につき 1 ポイント",
+          "公式のページ（2026-12-19 確認）: 100 万円の特典は変わっていない。三井住友カードつみたて投資の分は 100 万円に数えない。V ポイント Pay へのチャージは 0.25% の対象外。ANA Pay のお知らせのページは読めなかった"
         ],
         sources: [
-          { url: "https://www.smbc-card.com/camp/gold-numberless/index.jsp", title: "三井住友カード ゴールド（NL）年間100万円のご利用で年会費永年無料＋10,000ポイント（三井住友カード）", retrieved: "2026-11-28" },
+          { url: "https://www.smbc-card.com/camp/gold-numberless/index.jsp", title: "三井住友カード ゴールド（NL）年間100万円のご利用で年会費永年無料＋10,000ポイント（三井住友カード）", retrieved: "2026-12-19" },
           { url: "https://qa.smbc-card.com/mem/nyukai/detail?id=1871&search=true&site=4H4A00IO", title: "年間100万円のご利用には、どのようなものが含まれますか？（三井住友カード FAQ）", retrieved: "2026-12-09" },
           { url: "https://www.smbc-card.com/mem/cardinfo/25/cardinfo4030019.jsp", title: "【重要なお知らせ】年間ご利用金額の集計対象外利用追加のお知らせ（三井住友カード）", retrieved: "2026-12-09" },
           { url: "https://qa.smbc-card.com/mem/nyukai/detail?category=61&id=256&site=4H4A00IO", title: "Vポイント付与の対象外となる利用はありますか？（三井住友カード FAQ）", retrieved: "2026-12-09" },
@@ -347,12 +359,13 @@
           "4. 上限・条件: みずほポイントの 1% は、みずほダイレクトの契約と口座振替の設定が条件。楽天ポイントが進呈されない利用はみずほポイントも付かない（みずほ銀行公式、2026-11-20 現在）",
           "合計 2.5% は、カード 2% ＋ V ポイント Pay 0.5%（元の資料の値。上限・期限・対象外は書かれていない）",
           "楽天カードの公式のカードのページ（2026-11-28 確認）: 2% は楽天ポイント 1% ＋ みずほポイント 1%（みずほポイントは口座振替の設定が条件。上限・終わりの日は書かれていない）。キャンペーンのページではないので出典には入れていない",
-          "V ポイント Pay から Suica へのチャージで 0.5% 付くかは、公式のページで確かめられなかった"
+          "V ポイント Pay から Suica へのチャージで 0.5% 付くかは、公式のページで確かめられなかった",
+          "公式のページ（2026-12-19 確認）: V ポイント Pay の特典の知らせ（2025 年 11 月から Visa 0.5%・三井住友カードからのチャージ 0.25% 廃止）のあとの新しい変更は書かれていない"
         ],
         sources: [
           { url: "https://www.rakuten-card.co.jp/point/pointrate/", title: "カード利用による獲得ポイントの還元率が異なるご利用先（楽天カード）", retrieved: "2026-12-09" },
           { url: "https://www.mizuhobank.co.jp/rakutencard/index.html", title: "みずほ楽天カード（みずほ銀行）", retrieved: "2026-12-09" },
-          { url: "https://www.smbc-card.com/mem/cardinfo/25/cardinfo40101000.jsp", title: "【重要なお知らせ】「VポイントPay」ご利用特典還元率引き上げ・チャージ特典一部変更のお知らせ（三井住友カード）", retrieved: "2026-12-09" }
+          { url: "https://www.smbc-card.com/mem/cardinfo/25/cardinfo40101000.jsp", title: "【重要なお知らせ】「VポイントPay」ご利用特典還元率引き上げ・チャージ特典一部変更のお知らせ（三井住友カード）", retrieved: "2026-12-19" }
         ]
       },
 
@@ -376,7 +389,7 @@
           "対象外: ほかのクレカ・PayPay 商品券・ネットでの支払い",
           "予算に達すると早く終わることがある"
         ],
-        sources: [{ url: "https://paypay.ne.jp/event/yamanashi-uenohara-city-20261201/", title: "ともに頑張ろう上野原！最大25％戻ってくるキャンペーン第5弾（PayPay）", retrieved: "2026-11-28" }]
+        sources: [{ url: "https://paypay.ne.jp/event/yamanashi-uenohara-city-20261201/", title: "ともに頑張ろう上野原！最大25％戻ってくるキャンペーン第5弾（PayPay）", retrieved: "2026-12-19" }]
       },
       {
         area: { pref: "栃木県", city: "さくら市" },
@@ -395,7 +408,7 @@
           "エントリーの手続き・1 回の下限はページに書かれていない",
           "対象外: ほかのクレカ・PayPay 商品券の分・たばこ"
         ],
-        sources: [{ url: "https://paypay.ne.jp/event/tochigi-sakura-city-20261201/", title: "さくら市のお店を応援しよう！PayPayで最大20％戻ってくるキャンペーン！（PayPay）", retrieved: "2026-11-28" }]
+        sources: [{ url: "https://paypay.ne.jp/event/tochigi-sakura-city-20261201/", title: "さくら市のお店を応援しよう！PayPayで最大20％戻ってくるキャンペーン！（PayPay）", retrieved: "2026-12-19" }]
       },
       {
         area: { pref: "茨城県", city: "稲敷市" },
@@ -417,9 +430,9 @@
           "エントリーの手続き・1 回の下限はページに書かれていない"
         ],
         sources: [
-          { url: "https://paypay.ne.jp/event/ibaraki-inashiki-city/", title: "地域でがんばるお店を応援！対象のキャッシュレスで最大20％還元（PayPay）", retrieved: "2026-11-28" },
-          { url: "https://service.smt.docomo.ne.jp/keitai_payment/campaign/dpay_ouen/inashiki_02/", title: "地域でがんばるお店を応援！対象のキャッシュレスで最大20％還元（d払い）", retrieved: "2026-11-28" },
-          { url: "https://media.aupay.wallet.auone.jp/dominant/lp/202612_inashiki/", title: "稲敷市 × au PAYキャンペーン【2026年12月27日まで】（au PAY）", retrieved: "2026-11-28" }
+          { url: "https://paypay.ne.jp/event/ibaraki-inashiki-city/", title: "地域でがんばるお店を応援！対象のキャッシュレスで最大20％還元（PayPay）", retrieved: "2026-12-19" },
+          { url: "https://service.smt.docomo.ne.jp/keitai_payment/campaign/dpay_ouen/inashiki_02/", title: "地域でがんばるお店を応援！対象のキャッシュレスで最大20％還元（d払い）", retrieved: "2026-12-19" },
+          { url: "https://media.aupay.wallet.auone.jp/dominant/lp/202612_inashiki/", title: "稲敷市 × au PAYキャンペーン【2026年12月27日まで】（au PAY）", retrieved: "2026-12-19" }
         ]
       },
       {
@@ -441,8 +454,8 @@
           "エントリーの手続き・1 回の下限はページに書かれていない"
         ],
         sources: [
-          { url: "https://paypay.ne.jp/notice/20261030/cp-jichitai/#kanuma", title: "令和8年度 鹿沼市キャッシュレスキャンペーン（PayPay のお知らせ）", retrieved: "2026-11-28" },
-          { url: "https://service.smt.docomo.ne.jp/keitai_payment/campaign/dpay_ouen/kanuma_04/", title: "令和8年度 鹿沼市キャッシュレスキャンペーン（d払い）", retrieved: "2026-11-28" }
+          { url: "https://paypay.ne.jp/notice/20261030/cp-jichitai/#kanuma", title: "令和8年度 鹿沼市キャッシュレスキャンペーン（PayPay のお知らせ）", retrieved: "2026-12-19" },
+          { url: "https://service.smt.docomo.ne.jp/keitai_payment/campaign/dpay_ouen/kanuma_04/", title: "令和8年度 鹿沼市キャッシュレスキャンペーン（d払い）", retrieved: "2026-12-19" }
         ]
       },
       {
@@ -462,7 +475,7 @@
           "d ポイントクラブ会員。d払いタッチ・ネット・クーポンは対象外。12/16 から加わる店もある",
           "予算に達すると早く終わることがある。エントリーの手続き・1 回の下限はページに書かれていない"
         ],
-        sources: [{ url: "https://service.smt.docomo.ne.jp/keitai_payment/campaign/dpay_ouen/hirakata_03/", title: "枚方市キャッシュレスキャンペーン 枚方市でお買い物を楽しもう！（d払い）", retrieved: "2026-11-28" }]
+        sources: [{ url: "https://service.smt.docomo.ne.jp/keitai_payment/campaign/dpay_ouen/hirakata_03/", title: "枚方市キャッシュレスキャンペーン 枚方市でお買い物を楽しもう！（d払い）", retrieved: "2026-12-19" }]
       },
       {
         area: { pref: "大阪府", city: "枚方市" },
@@ -540,7 +553,7 @@
           "使える人・対象の払い方は、ページに書かれていない",
           "予算に達すると早く終わることがある"
         ],
-        sources: [{ url: "https://paypay.ne.jp/notice/20261015/cp-jichitai/#hiraizumi", title: "最大20％戻ってくる「平泉町キャッシュレス決済ポイント還元事業」クーポン（PayPay のお知らせ）", retrieved: "2026-11-28" }]
+        sources: [{ url: "https://paypay.ne.jp/notice/20261015/cp-jichitai/#hiraizumi", title: "最大20％戻ってくる「平泉町キャッシュレス決済ポイント還元事業」クーポン（PayPay のお知らせ）", retrieved: "2026-12-19" }]
       },
       {
         area: { pref: "北海道", city: "北広島市" },
@@ -558,7 +571,7 @@
           "先にクーポンを取る（取らないと付かない）",
           "対象の払い方の一覧はページの画像の中にあり、読めなかった。使える人も書かれていない"
         ],
-        sources: [{ url: "https://paypay.ne.jp/notice/20261030/cp-jichitai/#kitahiroshima", title: "きたひろキャッシュレス決済キャンペーン（PayPay のお知らせ）", retrieved: "2026-11-28" }]
+        sources: [{ url: "https://paypay.ne.jp/notice/20261030/cp-jichitai/#kitahiroshima", title: "きたひろキャッシュレス決済キャンペーン（PayPay のお知らせ）", retrieved: "2026-12-19" }]
       },
       {
         area: { pref: "富山県" },
@@ -577,7 +590,7 @@
           "対象外: カードのタッチ決済・楽天 Edy",
           "公式のページ（2026-11-28 確認）: 「開始前」「終了しました」の表示が両方出ていた。期間の日付で判断した"
         ],
-        sources: [{ url: "https://pay.rakuten.co.jp/campaign/2026/1001-toyama/", title: "富山県限定！最大20％還元キャンペーン（楽天ペイ）", retrieved: "2026-11-28" }]
+        sources: [{ url: "https://pay.rakuten.co.jp/campaign/2026/1001-toyama/", title: "富山県限定！最大20％還元キャンペーン（楽天ペイ）", retrieved: "2026-12-19" }]
       },
       // プレミアム付きの PayPay 商品券（先着。買った額に対する上乗せをプレミアム率として rate に入れた。はばタンPay＋ と同じ）
       {
@@ -597,7 +610,7 @@
           "第 1 回（区民、11/30 まで）と第 2 回（12 歳以上なら住む所を問わない、12/8 から）がある。ここは第 2 回",
           "先着。売り切れると買えない"
         ],
-        sources: [{ url: "https://paypay.ne.jp/event/tokyo-adachi-city-gift-vouchers-20261102/", title: "スマホでゲット！足立区プレミアム商品券（PayPay商品券）", retrieved: "2026-11-28" }]
+        sources: [{ url: "https://paypay.ne.jp/event/tokyo-adachi-city-gift-vouchers-20261102/", title: "スマホでゲット！足立区プレミアム商品券（PayPay商品券）", retrieved: "2026-12-19" }]
       },
       {
         area: { pref: "神奈川県", city: "茅ヶ崎市" },
@@ -607,6 +620,7 @@
         minPerTx: null, maxPerTx: null,
         period: { from: "2026-12-01", to: "2026-12-31" }, monthly: null,
         deadlines: [{ label: "購入", at: "2026-12-30" }], entry: false,
+        closed: { at: "2026-12-19", text: "販売口数の上限で売り切れ。12/19 に確認" },
         steps: [
           { nodes: ["bank", "card_paypay"], rate: "", how: "PayPay 残高にチャージするか、PayPay クレジット" },
           { nodes: ["paypay"], rate: "", how: "PayPay で商品券を買う（12/1 10:00〜12/30。残高・クレジット・ポイント）" },
@@ -614,9 +628,10 @@
         ],
         cautions: [
           "茅ヶ崎市商店会連合会の商品券。12 歳以上なら誰でも買える。先着",
-          "買えるのは 1 回だけ（その 1 回で 10 口まで）"
+          "買えるのは 1 回だけ（その 1 回で 10 口まで）",
+          "公式のページ（2026-12-19 確認）: 「販売口数上限につき販売は終了しました」。今から買う人には成り立たない（買った人は 12/31 まで使える）。いつ売り切れたかは書かれていない"
         ],
-        sources: [{ url: "https://paypay.ne.jp/event/kanagawa-chigasaki-city-gift-vouchers-20261201/", title: "ちがトク！（PayPay商品券）", retrieved: "2026-11-28" }]
+        sources: [{ url: "https://paypay.ne.jp/event/kanagawa-chigasaki-city-gift-vouchers-20261201/", title: "ちがトク！（PayPay商品券）", retrieved: "2026-12-19" }]
       },
       {
         area: { pref: "東京都", city: "昭島市" },
@@ -635,7 +650,7 @@
           "12 歳以上の昭島市民だけ。先着",
           "買う期間と使う期間は同じ（12/1〜1/31）"
         ],
-        sources: [{ url: "https://paypay.ne.jp/event/tokyo-akishima-city-gift-vouchers-20261201/", title: "昭島市プレミアム付デジタル商品券（PayPay商品券）", retrieved: "2026-11-28" }]
+        sources: [{ url: "https://paypay.ne.jp/event/tokyo-akishima-city-gift-vouchers-20261201/", title: "昭島市プレミアム付デジタル商品券（PayPay商品券）", retrieved: "2026-12-19" }]
       },
       {
         area: { pref: "福岡県", city: "北九州市" },
@@ -645,15 +660,17 @@
         minPerTx: null, maxPerTx: null,
         period: { from: "2026-12-01", to: "2026-12-31" }, monthly: null,
         deadlines: [{ label: "購入", at: "2026-12-30" }], entry: false,
+        closed: { at: "2026-12-19", text: "販売口数の上限で売り切れ。12/19 に確認" },
         steps: [
           { nodes: ["bank", "card_paypay"], rate: "", how: "PayPay 残高にチャージするか、PayPay クレジット" },
           { nodes: ["paypay"], rate: "", how: "PayPay で商品券を買う（12/1〜12/30）" },
           { nodes: ["paypay_gift"], rate: "20%", rateValue: 20, how: "サンリブシティ小倉の店で商品券で払う（12/31 まで）" }
         ],
         cautions: [
-          "ショッピングモールの商品券（市が出すものではない）。18 歳以上なら誰でも買える。先着"
+          "ショッピングモールの商品券（市が出すものではない）。18 歳以上なら誰でも買える。先着",
+          "公式のページ（2026-12-19 確認）: 「販売口数上限につき販売は終了しました」（アプリでの名前は「サンリブ小倉デジタル商品券第2弾」）。今から買う人には成り立たない（買った人は 12/31 まで使える）"
         ],
-        sources: [{ url: "https://paypay.ne.jp/event/fukuoka-kitakyushu-city-gift-vouchers-20261201/", title: "サンリブシティ小倉 デジタル商品券（PayPay商品券）", retrieved: "2026-11-28" }]
+        sources: [{ url: "https://paypay.ne.jp/event/fukuoka-kitakyushu-city-gift-vouchers-20261201/", title: "サンリブシティ小倉 デジタル商品券（PayPay商品券）", retrieved: "2026-12-19" }]
       },
       // 全国のもの
       {
@@ -673,7 +690,7 @@
           "エントリーが要る（払う前でも後でもよい）。還元は au PAY 残高。予算に達すると早く終わることがある",
           "対象外: Amazon ギフトカードなど一部の商品、キャンセルした決済"
         ],
-        sources: [{ url: "https://camp.auone.jp/campaign/a75f5fd95be7cbdd531e63a2", title: "Amazon.co.jp × au PAY キャンペーン（au PAY）", retrieved: "2026-11-28" }]
+        sources: [{ url: "https://camp.auone.jp/campaign/a75f5fd95be7cbdd531e63a2", title: "Amazon.co.jp × au PAY キャンペーン（au PAY）", retrieved: "2026-12-19" }]
       },
       {
         id: "rakutenpay_lastsun_10", title: "楽天ペイ 毎月最終日曜日 最大 10%（対象店舗）",
@@ -690,9 +707,10 @@
           "対象日は毎月最終日曜日だけ。残りは 11/29 と 12/27（ページの期間は 8/30〜12/27）。間の日は付かない",
           "上限: 対象日 1 日あたり 2,000pt（期間限定ポイント）。エントリーは要らない。予算に達すると早く終わることがある",
           "対象外: 請求書払い・楽天ポイントカード・楽天 Edy・楽天カードのタッチ決済・Suica・ネットの支払い、一部の商品。西友は 12/27 だけ対象",
-          "公式のページ（2026-11-28 確認）: 「開始前」「終了しました」の表示が両方出ていた。期間の日付で判断した"
+          "公式のページ（2026-11-28 確認）: 「開始前」「終了しました」の表示が両方出ていた。期間の日付で判断した",
+          "公式のページ（2026-12-19 確認）: 値は前と同じ。対象日は 12/27 が最後で、1 月以降の回は載っていない（「来月以降も同様の施策を開催する場合があります」とだけある）"
         ],
-        sources: [{ url: "https://pay.rakuten.co.jp/campaign/lastsunday-pointback/", title: "対象店舗限定！毎月最終日曜日は楽天ペイでのお支払いが最大10％還元（楽天ペイ）", retrieved: "2026-11-28" }]
+        sources: [{ url: "https://pay.rakuten.co.jp/campaign/lastsunday-pointback/", title: "対象店舗限定！毎月最終日曜日は楽天ペイでのお支払いが最大10％還元（楽天ペイ）", retrieved: "2026-12-19" }]
       },
       {
         id: "rakutenpay_day5_3", title: "楽天ペイ 5 のつく日 最大 3%（対象店舗）",
@@ -708,9 +726,10 @@
         cautions: [
           "対象日は 5 のつく日だけ。残りは 12/5・12/15・12/25（ページの期間は 9/5〜12/25）。間の日は付かない",
           "上限: 月 2,000pt（期間限定ポイント）。エントリーは要らない",
-          "対象外: 請求書払い・楽天ポイントカード・楽天 Edy・楽天カードのタッチ決済・Suica・ネットの支払い、一部の商品。西友は 12/5・12/15・12/25 だけ対象"
+          "対象外: 請求書払い・楽天ポイントカード・楽天 Edy・楽天カードのタッチ決済・Suica・ネットの支払い、一部の商品。西友は 12/5・12/15・12/25 だけ対象",
+          "公式のページ（2026-12-19 確認）: 値は前と同じ。12/25 が最後で、1 月以降の回は載っていない"
         ],
-        sources: [{ url: "https://pay.rakuten.co.jp/campaign/dayof5-pointback/", title: "対象店舗限定！5のつく日は楽天ペイでのお支払いが最大3％還元（楽天ペイ）", retrieved: "2026-11-28" }]
+        sources: [{ url: "https://pay.rakuten.co.jp/campaign/dayof5-pointback/", title: "対象店舗限定！5のつく日は楽天ペイでのお支払いが最大3％還元（楽天ペイ）", retrieved: "2026-12-19" }]
       },
 
       // ---- #62（2026-12-05）: 値はどれも公式のページ（2026-12-05 に開いた）のもの ----
@@ -721,6 +740,7 @@
         minPerTx: null, maxPerTx: null,
         period: { from: "2026-12-01", to: "2027-01-05" }, monthly: null,
         deadlines: [], entry: true,
+        closed: { at: "2026-12-19", text: "エントリーが終わった。12/19 に確認" },
         steps: [
           { nodes: ["bank"], rate: "", how: "銀行口座から COIN+ 残高にチャージ" },
           { nodes: ["airwallet", "mufg_coinplus"], rate: "15%", rateValue: 15, how: "COIN+ が使える店で QR 決済・バーコード決済（エアウォレットか三菱UFJ銀行アプリの COIN+）" }
@@ -732,9 +752,10 @@
           "COIN+ の QR 決済で払えないもの: プリペイドカード・ギフトカード・乗車券・商品券・切手・印紙・公共料金・電子マネーへのチャージ など",
           "予算などで早く終わることがある。加算のあと残高が 30 万円を超える分は付かないことがある",
           "公式のページ（2026-12-05 確認）: エントリーのボタンのそばに「終了しました」の文字も出ていた（期間が終わったという知らせは無い）。申し込めるかは、開いて確かめる",
-          "同じ期間（12/1〜1/5）に、Visa カードの支払いは抽選の企画（4 回に 1 回の確率で 4% か 100%）がある。抽選なのでルートには入れていない"
+          "同じ期間（12/1〜1/5）に、Visa カードの支払いは抽選の企画（4 回に 1 回の確率で 4% か 100%）がある。抽選なのでルートには入れていない",
+          "公式のページ（2026-12-19 確認）: エントリーの所が「終了しました。」になっていた（期間は 1/5 までのまま。理由は書かれていない）。今からエントリーする人には成り立たない（済ませた人は 1/5 まで対象）"
         ],
-        sources: [{ url: "https://point.recruit.co.jp/recruitid/doc/campaign/aw/airwallet202612_value/", title: "エアウォレットのQR決済で15%還元！（リクルート）", retrieved: "2026-12-05" }]
+        sources: [{ url: "https://point.recruit.co.jp/recruitid/doc/campaign/aw/airwallet202612_value/", title: "エアウォレットのQR決済で15%還元！（リクルート）", retrieved: "2026-12-19" }]
       },
       {
         id: "wesmo_icoca_10", title: "Wesmo!オンラインカード → モバイル ICOCA チャージ 10%（発行した月だけ）",
@@ -758,7 +779,49 @@
           "エントリーの要否と 1 回の下限は、ページの読めた所には書かれていない（ページの多くが画像で、全部は読めなかった）。Apple Pay の ICOCA が対象かも読めなかった",
           "通学定期券をオンラインカードで買うと 1,000pt の企画（12/16〜1/15）が別にある。定額の特典なのでルートには入れていない"
         ],
-        sources: [{ url: "https://wester.jr-odekake.net/campaign/detail/012027111301", title: "Wesmo!オンラインカード スタートキャンペーン ～モバイルICOCAへのチャージが可能に～（WESTER ポータル）", retrieved: "2026-12-05" }]
+        sources: [{ url: "https://wester.jr-odekake.net/campaign/detail/012027111301", title: "Wesmo!オンラインカード スタートキャンペーン ～モバイルICOCAへのチャージが可能に～（WESTER ポータル）", retrieved: "2026-12-19" }]
+      },
+
+      // ---- #184（2026-12-19）: 2027 年 1 月に始まる自治体の還元。値は PayPay のお知らせ（2026-12-19 に開いた）のもの ----
+      {
+        area: { pref: "秋田県", city: "秋田市" },
+        id: "akita_30", title: "秋田市（秋田県）PayPay 最大 30%（第 2 弾）",
+        rate: 30, rateText: "最大 30%",
+        cap: { amount: 20000, per: "期間", text: "期間 6,000pt まで（利用 2 万円）。1 回も 6,000pt まで" },
+        minPerTx: null, maxPerTx: null,
+        period: { from: "2027-01-04", to: "2027-01-31" }, monthly: null,
+        deadlines: [], entry: false,
+        steps: [
+          { nodes: ["bank", "card_paypay"], rate: "", how: "PayPay 残高にチャージするか、PayPay クレジット" },
+          { nodes: ["paypay"], rate: "最大 30%", rateValue: 30, how: "秋田市の対象店舗で PayPay で払う（残高・PayPay クレジット）" }
+        ],
+        cautions: [
+          "題は「秋田の食を応援！」。対象の店・決済の一覧は文に書かれていない（画像にだけある。自治体のキャンペーンのページは「後日公開予定」）",
+          "上限: 1 回 6,000pt・期間 6,000pt。付与は払った日の翌日から数えて 30 日後",
+          "対象外: クレカ・他社のカード利用券。PayPay カードは PayPay クレジットだけ対象。クレカとの組み合わせ払いはできない。PayPay 商品券と組み合わせたときは残高・PayPay クレジットの分だけ",
+          "エントリーの手続き・1 回の下限はお知らせに書かれていない。早く終わることがある"
+        ],
+        sources: [{ url: "https://paypay.ne.jp/notice/20261113/cp-jichitai/", title: "秋田の食を応援！最大30％戻ってくる！秋田市キャッシュレスキャンペーン！（PayPay のお知らせ）", retrieved: "2026-12-19" }]
+      },
+      {
+        area: { pref: "茨城県", city: "石岡市" },
+        id: "ishioka_10", title: "石岡市（茨城県）PayPay 最大 10%（第 5 弾）",
+        rate: 10, rateText: "最大 10%",
+        cap: { amount: 100000, per: "期間", text: "期間 10,000pt まで（利用 10 万円）。1 回は 2,000pt まで" },
+        minPerTx: null, maxPerTx: null,
+        period: { from: "2027-01-09", to: "2027-02-13" }, monthly: null,
+        deadlines: [], entry: false,
+        steps: [
+          { nodes: ["bank", "card_paypay"], rate: "", how: "PayPay 残高にチャージするか、PayPay クレジット" },
+          { nodes: ["paypay"], rate: "最大 10%", rateValue: 10, how: "石岡市の対象店舗で PayPay で払う（残高・PayPay クレジット）" }
+        ],
+        cautions: [
+          "対象の店・決済の一覧は文に書かれていない（画像にだけある。自治体のキャンペーンのページは「後日公開予定」）",
+          "上限: 1 回 2,000pt・期間 10,000pt。付与は払った日の翌日から数えて 30 日後",
+          "対象外: クレカ・他社のカード利用券。PayPay カードは PayPay クレジットだけ対象。クレカとの組み合わせ払いはできない。PayPay 商品券と組み合わせたときは残高・PayPay クレジットの分だけ",
+          "エントリーの手続き・1 回の下限はお知らせに書かれていない"
+        ],
+        sources: [{ url: "https://paypay.ne.jp/notice/20261130/cp-jichitai/", title: "PayPayを使って石岡でお買い物！最大10％戻ってくるキャンペーン（PayPay のお知らせ）", retrieved: "2026-12-19" }]
       }
     ]
   };

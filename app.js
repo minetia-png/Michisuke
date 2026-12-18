@@ -136,12 +136,14 @@
     ui.tab = tab;
     for (const b of document.querySelectorAll(".tabs button")) b.classList.toggle("on", b.dataset.tab === tab);
     $("chatView").hidden = tab !== "chat";
+    $("browseView").hidden = tab !== "browse";
     $("settingsView").hidden = tab !== "settings";
     render();
     if (tab === "chat") scrollChat(); else $("main").scrollTop = 0;
   }
   function render() {
     if (ui.tab === "chat") renderChat();
+    if (ui.tab === "browse") renderBrowse();
     if (ui.tab === "settings") renderSettings();
   }
   for (const b of document.querySelectorAll(".tabs button")) b.addEventListener("click", () => show(b.dataset.tab));
@@ -255,6 +257,40 @@
     for (const m of list) await del("chat", m.id).catch(() => {});
     renderChat();
   });
+
+  $("goBrowse").addEventListener("click", () => show("browse"));
+
+  // ---- キーなしで探す（#184）。AI を呼ばない。この端末のデータを C.browse で絞って並べるだけ ----
+  // 種類は相談と同じ settings.topic を使う。探す言葉と「終わった物も出す」は覚えない（開いている間だけ）
+  function browseCard(c, i) {
+    return '<li class="pick s-' + esc(c.state.key) + '"><div class="pickTop"><span class="rank">' + (i + 1) + '</span><span class="head">' + esc(c.head) + "</span>" +
+      (c.state.text ? '<span class="state">' + esc(c.state.text) + "</span>" : "") + "</div><h3>" + esc(c.title) + "</h3>" +
+      (c.sub ? '<p class="sub">' + esc(c.sub) + "</p>" : "") +
+      (c.bits && c.bits.length ? '<p class="bits">' + c.bits.map((b) => "<span>" + esc(b) + "</span>").join("") + "</p>" : "") +
+      (c.url ? '<p class="link"><a href="' + esc(c.url) + '" target="_blank" rel="noopener noreferrer">↗ 公式のページ</a>' + (c.searchOnly ? "（検索の要約だけで確かめた値）" : "") + "</p>"
+        : '<p class="note">公式のページは、データに入っていません（出典未確認）</p>') + "</li>";
+  }
+  function renderBrowse() {
+    const tp = C.topicOf(settings.topic), d = data[tp.id];
+    $("browseChips").innerHTML = C.TOPICS.map((t) => '<button type="button" class="chip' + (t.id === tp.id ? " on" : "") + '" data-topic="' + t.id + '" aria-pressed="' + (t.id === tp.id) + '">' +
+      esc(t.icon + " " + t.name) + "</button>").join("");
+    if (!d) { $("browseNote").textContent = "⚠️ " + tp.full + "のデータを読めませんでした（ネットにつないで開き直してください）。"; $("browseList").innerHTML = ""; return; }
+    const r = C.browse(tp.id, d, today(), { q: $("browseQ").value, ended: $("browseEnded").checked });
+    const o = C.overview(tp.id, d, today());
+    $("browseNote").textContent = tp.icon + " " + tp.full + ": " + (r.words.length ? "「" + r.words.join(" ") + "」に合う " + r.matched + " 件／" : "") + "全部 " + r.total + " 件" +
+      (tp.dated ? "（いま使える " + o.open + "）" : "") + "。出しているのは " + r.cards.length + " 件" + (r.hiddenEnded ? "（終わった " + r.hiddenEnded + " 件を隠しています）" : "") +
+      "・調べた日 " + (o.asof || "不明") + "。";
+    $("browseList").innerHTML = r.cards.length ? r.cards.map(browseCard).join("") : '<li class="pick gone"><p class="note">合う物がありません。言葉を減らすか、「終わった物も出す」を試してください。</p></li>';
+  }
+  $("browseChips").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-topic]");
+    if (!b) return;
+    settings.topic = C.validTopic(b.dataset.topic);
+    await saveSettings().catch(() => {});
+    renderBrowse();
+  });
+  $("browseQ").addEventListener("input", renderBrowse);
+  $("browseEnded").addEventListener("change", renderBrowse);
 
   // ---- 設定 ----
   function renderSettings() {
