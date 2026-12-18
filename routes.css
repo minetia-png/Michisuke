@@ -190,6 +190,10 @@
 .gr-views button + button { border-left: 1px solid var(--line); }
 .gr-views button.on { background: var(--accent); color: var(--on-accent); }
 .gr-views button.on .gr-n { color: inherit; }
+/* Markdown で書き出す（#191）: 切り替えのすぐ下の 1 行 */
+.gr-md { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; }
+.gr-md .meta { margin: 0; }
+.gr-md .cr-copy { margin-left: 0; font-size: 13px; padding: 4px 10px; }
 .gr-case-group { margin: 12px 0; }
 .gr-case-gh { margin: 0 0 6px; font-size: 15px; }
 .gr-case-list { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 8px; }

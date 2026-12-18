@@ -16,6 +16,8 @@
 //   - 採択事例（#139）: データの cases（制度ごとの採択の数・傾向・事例）を、制度のカードの「🏆 採択事例」の欄と、
 //     切り替えた「採択事例」の画面（今の選別で出る制度の事例を、分類 CASE_KINDS ごとに見出しを付けて並べる。札で分類を絞る）に出す。
 //     採択事例の画面は締切済みの制度の事例も出す。事例の「制度の名前 ›」を押すと、その制度のカードを開く。人の名前はデータに書かない。
+//   - Markdown で書き出す（#191）: いま出している画面（制度のカード＝ルート・採択事例）を、いまの選別のまま .md の文にし、
+//     この端末にファイルで保存する（外へは送らない）か、クリップボードへ写す。
 // 期限の残りの日数は、この端末の日付と、データの日付（日本の日付）を比べるだけ。時刻と延長は見ない。
 // 決まりは DOM に触らない関数（status・tagsOf・sortGrants・filterGrants・yenShort・grantText・mapRoutes）に分け、tests/test_grants.js で確かめる。
 (function (window) {
@@ -83,7 +85,7 @@
   };
   const VIEWS = { grants: "制度のカード", cases: "採択事例" };
 
-  const st = { el: null, view: "grants", caseKind: "all", who: "all", cat: "all", area: "all", within: "all", age: "", tags: [], sort: "deadline", showClosed: false, selected: null, byCard: false, now: null, copied: null };
+  const st = { el: null, view: "grants", caseKind: "all", who: "all", cat: "all", area: "all", within: "all", age: "", tags: [], sort: "deadline", showClosed: false, selected: null, byCard: false, now: null, copied: null, mdDone: null };
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
   function data() { return window.CRYPTO_LAB_GRANTS || { nodes: {}, grants: [] }; }
@@ -303,6 +305,149 @@
     return lines.join("\n");
   }
 
+  // ── Markdown で書き出す（#191）──
+  // 制度のカードの画面（ルート）と採択事例の画面を、いまの選別のまま Markdown の文にする。DOM に触らない
+  // 文の中の Markdown の記号を、そのまま読める字にする（表の | と、強調・リンク・HTML の記号）
+  function mdEsc(s) { return String(s == null ? "" : s).replace(/\r?\n/g, " ").replace(/([\\`*_\[\]<>|#])/g, "\\$1"); }
+  function mdUrl(u) { return /^https:\/\//.test(u || "") ? "<" + String(u).replace(/[<>\s]/g, "") + ">" : ""; }
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  function stampText(d) { return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) + " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes()); }
+  // ファイルの名前: grants_routes_YYYYMMDD_HHMM.md・grants_cases_YYYYMMDD_HHMM.md
+  function mdFileName(view, now) {
+    const d = now || nowDate();
+    return "grants_" + (view === "cases" ? "cases" : "routes") + "_" + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + "_" + pad2(d.getHours()) + pad2(d.getMinutes()) + ".md";
+  }
+  // いまの選別を人が読める文にする（f は filters() の形）
+  function filterLabel(f) {
+    const parts = ["立場 " + (f.who && f.who !== "all" ? nodeName(f.who) : "すべて"), "種類 " + (f.cat && f.cat !== "all" ? CATS[f.cat] || f.cat : "すべて")];
+    if (f.area && f.area !== "all") parts.push("地域 " + (f.area === "national" ? "全国で申請できるものだけ" : f.area + "（全国 ＋ " + f.area + "）"));
+    if (f.within && f.within !== "all") parts.push("締切 " + (WITHIN[f.within] || f.within + " 日以内"));
+    if (f.age) parts.push("年齢 " + f.age + " 歳");
+    if (f.tags && f.tags.length) parts.push("タグ " + f.tags.map(tagLabel).join("・"));
+    if (f.showClosed) parts.push("締切済みも出す");
+    return parts.join("／");
+  }
+  function mdHead(title, opts, now) {
+    const d = data();
+    return ["# 研究費ルート — " + title, "",
+      "- 書き出した日時: " + stampText(now),
+      "- データの時点: " + mdEsc(d.asof || "不明") + (d.origin ? "（" + mdEsc(d.origin) + "）" : ""),
+      "- 選別: " + mdEsc(filterLabel(opts.filters || {})) + (opts.sort ? "／並べ方 " + (SORTS[opts.sort] || opts.sort) : ""),
+      "", "> 申請の前に、必ず公式の公募要領で確かめてください。金額・期限・条件は公募の回ごとに変わります。「あと N 日」は書き出した日の日付で数えたものです。", ""];
+  }
+  // 制度のカード（ルート）の Markdown。list は画面に出している並び
+  function grantsMarkdown(list, opts) {
+    opts = opts || {};
+    const now = opts.now || nowDate();
+    const lines = mdHead("制度のカード（ルート）", opts, now);
+    lines.push("制度: " + list.length + " 件", "");
+    if (!list.length) { lines.push("この選別に合う制度はありません。"); return lines.join("\n") + "\n"; }
+    lines.push("| # | 制度 | 道筋（申請できる人 → 出し手） | 金額 | 提出期限 | 状態 |", "|---:|---|---|---|---|---|");
+    list.forEach((g, i) => {
+      const s = status(g, now);
+      lines.push("| " + (i + 1) + " | " + mdEsc(g.title) + " | " + mdEsc(g.who.map((id) => nodeName(id)).join("・") + " → " + funderName(g)) + " | " +
+        mdEsc(amountLabel(g)) + " | " + mdEsc(g.anytime ? "随時" : dayText(g.deadline) || "未確認") + " | " + mdEsc(s.label) + " |");
+    });
+    list.forEach((g, i) => {
+      const s = status(g, now);
+      lines.push("", "## " + (i + 1) + ". " + mdEsc(g.title), "");
+      const add = (k, v) => { if (v) lines.push("- **" + k + "**: " + mdEsc(v)); };
+      add("道筋", g.who.map((id) => nodeName(id)).join("・") + " → " + funderName(g) + " → " + (g.short || g.title));
+      add("金額", g.amount || amountLabel(g));
+      add("提出期限", deadlineText(g) + (s.state === "anytime" || s.state === "unknown" ? "" : "｜" + s.label));
+      add("公募の開始", dayText(g.opens));
+      add("例年の時期", g.usual);
+      add("期間", g.period);
+      add("分野", g.field);
+      add("条件", g.cond);
+      add("地域", g.area ? g.area + "だけ" : "");
+      add("種類", CATS[g.cat]);
+      add("概要", g.summary);
+      add("タグ", tagsOf(g).map(tagLabel).join("・"));
+      if (g.cautions && g.cautions.length) { lines.push("- **注意点**:"); for (const c of g.cautions) lines.push("  - " + mdEsc(c)); }
+      const ci = caseInfo(g);
+      if (ci.cases.length || ci.stat || ci.trend) {
+        lines.push("- **採択事例**: " + ci.cases.length + " 件" + (ci.cases.length ? "（中身は採択事例の書き出しに出す）" : ""));
+        if (ci.stat) lines.push("  - 採択の数: " + mdEsc(ci.stat.text) + (ci.stat.url ? " " + mdUrl(ci.stat.url) : ""));
+        if (ci.trend) lines.push("  - 傾向: " + mdEsc(ci.trend));
+      }
+      const src = (g.sources || []).filter((x) => /^https:\/\//.test(x.url || ""));
+      if (src.length) {
+        lines.push("- **公式のリンク**:");
+        for (const x of src) lines.push("  - " + (x.title ? mdEsc(x.title) + " " : "") + mdUrl(x.url) + (x.retrieved ? "（" + mdEsc(x.retrieved) + (x.checked === "search" ? " に検索の要約で確認" : " に確認") + "）" : ""));
+      } else lines.push("- ※出典未確認。申請の前に公式で確認");
+    });
+    return lines.join("\n") + "\n";
+  }
+  // 採択事例の Markdown。list は選別で出る制度（締切済みも含める）、kind は分類（"all" で全部）
+  function casesMarkdown(list, kind, opts) {
+    opts = opts || {};
+    const now = opts.now || nowDate();
+    const items = allCases(list, kind);
+    const lines = mdHead("採択事例", opts, now);
+    lines.push("- 分類: " + (kind && kind !== "all" && CASE_KINDS[kind] ? caseKindLabel(kind) : "すべて"),
+      "", "採択事例: " + items.length + " 件（" + list.filter((g) => casesOf(g).length).length + " 制度の中から）。人の名前は載せていません（所属・会社・プロジェクトの名前と、採択者の種類だけ）。", "");
+    if (!items.length) { lines.push("この選別で出る制度には、採択事例を載せていません。"); return lines.join("\n") + "\n"; }
+    let cur = null;
+    for (const x of items) {
+      const c = x.c, g = x.g;
+      if (c.kind !== cur) { cur = c.kind; lines.push("## " + mdEsc(caseKindLabel(cur)), ""); }
+      lines.push("### " + (c.year ? "［" + mdEsc(c.year) + "］" : "") + mdEsc(c.title), "");
+      if (c.org || c.who) lines.push("- **採択者**: " + mdEsc([c.org, c.who].filter(Boolean).join("・")));
+      if (c.summary) lines.push("- **概要**: " + mdEsc(c.summary));
+      lines.push("- **制度**: " + mdEsc(g.title) + "（" + mdEsc(funderName(g)) + "）");
+      if (c.url) lines.push("- **出どころ**: " + mdUrl(c.url) + mdEsc(checkedNote(c)));
+      lines.push("");
+    }
+    // 制度ごとの採択の数と傾向（画面では制度のカードの欄に出しているもの）
+    const st2 = list.filter((g) => { const ci = caseInfo(g); return ci.stat || ci.trend; });
+    if (st2.length) {
+      lines.push("## 制度ごとの採択の数と傾向", "");
+      for (const g of st2) {
+        const ci = caseInfo(g);
+        lines.push("- **" + mdEsc(g.title) + "**");
+        if (ci.stat) lines.push("  - 採択の数: " + mdEsc(ci.stat.text) + (ci.stat.url ? " " + mdUrl(ci.stat.url) : "") + mdEsc(checkedNote(ci.stat)));
+        if (ci.trend) lines.push("  - 傾向: " + mdEsc(ci.trend));
+      }
+    }
+    return lines.join("\n").replace(/\n+$/, "") + "\n";
+  }
+  // いま出している画面（制度のカード・採択事例）の Markdown
+  function currentMarkdown(now) {
+    now = now || nowDate();
+    const list = visible(now), f = filters();
+    return st.view === "cases" ? casesMarkdown(list, st.caseKind, { now, filters: f, sort: st.sort }) : grantsMarkdown(list, { now, filters: f, sort: st.sort });
+  }
+  // 文を .md のファイルにして、この端末に保存する（外へは送らない）。書き出せなければ false
+  function downloadText(text, name) {
+    try {
+      const U = window.URL, doc = window.document;
+      if (!U || typeof U.createObjectURL !== "function" || typeof window.Blob !== "function" || !doc || !doc.createElement) return false;
+      const url = U.createObjectURL(new window.Blob([text], { type: "text/markdown;charset=utf-8" }));
+      const a = doc.createElement("a");
+      a.href = url; a.download = name;
+      doc.body.appendChild(a); a.click(); a.remove();
+      window.setTimeout(() => U.revokeObjectURL(url), 1000);
+      return true;
+    } catch (e) { return false; }
+  }
+  // 「⬇ md で書き出す」（how が "copy" なら「📋 md をコピー」）→ Promise<文>
+  function exportMd(how) {
+    const now = nowDate();
+    const text = currentMarkdown(now);
+    const done = (ok) => { st.mdDone = { view: st.view, how: how === "copy" ? "copy" : "file", ok: !!ok }; draw(); return text; };
+    if (how === "copy") return (CL.charge && CL.charge.copyText ? CL.charge.copyText(text) : Promise.resolve(false)).then(done);
+    return Promise.resolve(done(downloadText(text, mdFileName(st.view, now))));
+  }
+  function mdBar() {
+    const m = st.mdDone && st.mdDone.view === st.view ? st.mdDone : null;
+    const what = st.view === "cases" ? "採択事例" : "制度のカード（ルート）";
+    const lab = (how, idle, ok) => (m && m.how === how ? (m.ok ? ok : (how === "copy" ? "コピーできなかった" : "書き出せなかった")) : idle);
+    return '<div class="gr-md" data-gr-part="md"><span class="meta">いまの選別の' + esc(what) + "を Markdown で:</span>" +
+      '<button type="button" class="cr-copy" data-gr-md="file" title="いま出している' + esc(what) + 'を、Markdown のファイル（.md）にしてこの端末に保存する（外へは送らない）">' + lab("file", "⬇ md で書き出す", "✓ 書き出した") + "</button>" +
+      '<button type="button" class="cr-copy" data-gr-md="copy" title="同じ Markdown の文をクリップボードへコピーする">' + lab("copy", "📋 md をコピー", "✓ コピーした") + "</button></div>";
+  }
+
   // 地図に渡す道筋: 立場（選んでいればその立場だけ）→ 出し手 → 制度（箱の id は「@<id>」）
   function mapRoutes(list, who) {
     return list.map((g) => ({
@@ -510,6 +655,7 @@
       '<div class="gr-views" role="group" aria-label="出すもの">' + Object.keys(VIEWS).map((k) =>
         '<button type="button" data-gr-view="' + k + '" class="' + (st.view === k ? "on" : "") + '" aria-pressed="' + (st.view === k) + '">' +
         (k === "cases" ? "🏆 " : "📋 ") + esc(VIEWS[k]) + ' <span class="gr-n">' + (k === "cases" ? nCases + " 件" : nGrants + " 件") + "</span></button>").join("") + "</div>" +
+      mdBar() +
       (st.view === "cases" ? casesViewHtml(list) : grantsPart(list, shown, picked, closed, hidden, now)) +
       "</div>";
   }
@@ -529,7 +675,8 @@
         : '<p class="meta">この条件に合う制度はありません。' + (hidden > 0 ? "締切済みなら " + hidden + " 件あります（「締切済みも出す」）。" : "") + "立場・種類・地域・締切を「すべて」にするか、年齢・タグを外してください。</p>");
   }
 
-  function draw() { if (st.el) st.el.innerHTML = html(); }
+  // 「✓ 書き出した」は書き出した直後の 1 回だけ出す（選別を変えたあとに残すと、いまの選別を書き出したように見える）
+  function draw() { if (st.el) st.el.innerHTML = html(); st.mdDone = null; }
   function setWho(id) { const n = data().nodes[id]; st.who = n && n.kind === "who" ? id : "all"; draw(); }
   function setCat(id) { st.cat = CATS[id] ? id : "all"; draw(); }
   function setArea(a) { st.area = a === "national" || areaChoices().indexOf(a) >= 0 ? a : "all"; draw(); }
@@ -595,6 +742,8 @@
     if (all) { copyGrant(all.getAttribute("data-gr-copyall"), true); return; }
     const cp = t.closest("[data-gr-copy]");
     if (cp) { copyGrant(cp.getAttribute("data-gr-copy")); return; }
+    const mdb = t.closest("[data-gr-md]");
+    if (mdb) { exportMd(mdb.getAttribute("data-gr-md")); return; }
     const vw = t.closest("[data-gr-view]");
     if (vw) { setView(vw.getAttribute("data-gr-view")); return; }
     const ck = t.closest("[data-gr-ckind]");
@@ -660,6 +809,7 @@
 
   CL.grants = { mount, unmount, html, state: () => st, summary, setWho, setCat, setArea, setWithin, setAge, setSort, setShowClosed, toggleTag, clearTags, select, copyGrant,
     setView, setCaseKind, openGrant,
+    grantsMarkdown, casesMarkdown, currentMarkdown, exportMd, mdFileName, mdEsc, filterLabel,
     grantText, fullText, deadlineText, amountLabel, status, canApply, tagText, tagsOf, tagLabel, tagCounts, nowSummary, sortGrants, filterGrants, whoChoices, areaChoices, mapRoutes,
     caseInfo, casesOf, allCases, caseKindCounts, caseLine, caseKindLabel,
     yenShort, parseDay, nodeName, KINDS, CATS, SORTS, WITHIN, TAGS, TAG_GROUPS, CASE_KINDS, VIEWS, MAP_MAX, SOON };
