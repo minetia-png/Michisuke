@@ -1,11 +1,11 @@
 // みちすけ（Issue #150）の Service Worker。しらせ番の sw.js を元にした（2026-12-09）。
 // 外側のファイルを取っておき、配ったサイトにつながらなくても起動できるようにする（相談は AI に送るので、つながっているときだけ）。
-// 取っておくのは同じ住所の下の FILES と、開いたときに読んだ同じ住所のファイル（6 つのルートのデータ。置き場が公開の repo と開発の repo で違うので FILES には書かない）。
+// 取っておくのは同じ住所の下の FILES と、開いたときに読んだ同じ住所のファイル（6 つのルートのデータと、🗺 図と絞り込みで読む本体の画面〔#188〕。置き場が公開の repo と開発の repo で違うので FILES には書かない）。
 // Anthropic の API への送信（ほかの住所）には手を出さない。裏では何もしない。
 // FILES や中身を変えたら VERSION を上げる（core.js の APP_VERSION も同じ文字に）。
 "use strict";
-const VERSION = "crypto_lab_michi-v2";   // core.js の APP_VERSION と同じにする
-const FILES = ["./", "index.html", "core.js", "app.js", "style.css", "manifest.webmanifest", "icon.svg", "icon-maskable.svg"];
+const VERSION = "crypto_lab_michi-v3";   // core.js の APP_VERSION と同じにする
+const FILES = ["./", "index.html", "core.js", "app.js", "style.css", "routes.css", "manifest.webmanifest", "icon.svg", "icon-maskable.svg"];
 
 self.addEventListener("install", (e) => {
   // 取り置きに入れるファイルは、HTTP の取り置きを通さずにネットから取る（古い中身のまま新しい版の取り置きができるのを防ぐ）

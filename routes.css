@@ -1,0 +1,245 @@
+/* みちすけの「🗺 図と絞り込み」（Issue #188）で、本体の 6 つの画面（src/charge.js・chain.js・transfer.js・grants.js・tax.js・kobo.js）を描くための見た目。
+   下の「---- 写し ----」から先は、本体の src/style.css の「app「チャージルート」」から「地図に出すもの（Issue #34）」までの節の写し（2026-12-19。データを直す欄 .re-* は除いた）。
+   本体の画面の見た目を直したら、ここも合わせる。本体の色の変数（--fg・--accent など）は、ここで みちすけ の色に置き換える（#webRoutes の中だけ）。 */
+.webRoutes {
+  --fg: var(--ink); --head: var(--line-soft); --accent: var(--main); --accent-soft: var(--me); --on-accent: #fff;
+  --warn: #8a5a00; --warn-bg: #fff6e0; --good: #2b8a3e; --bad: #c92a2a; --hot: #d6336c; --info: #1c7ed6; --orange: #d9480f; --teal: #099268;
+  font-size: 14px; line-height: 1.55; color: var(--ink); overflow-wrap: anywhere;
+}
+@media (prefers-color-scheme: dark) {
+  .webRoutes { --accent: #8ce99a; --on-accent: #0d1a10; --warn: #f0c36d; --warn-bg: #3a2f17; --good: #69db7c; --bad: #ff8787; --hot: #f783ac; --info: #74c0fc; --orange: #ffa94d; --teal: #38d9a9; }
+}
+/* みちすけの部品の決まり（ボタン・欄は 44px・幅いっぱい、label は 1 行）を、本体の画面の中では本体に近い形に戻す */
+.webRoutes button { min-height: 34px; min-width: 0; box-shadow: none; }
+.webRoutes input:not([type="checkbox"]):not([type="radio"]), .webRoutes select { width: auto; max-width: 100%; min-height: 36px; padding: 4px 8px; font-size: 16px; }
+.webRoutes input[type="checkbox"], .webRoutes input[type="radio"] { width: auto; min-height: 0; }
+.webRoutes label { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; margin: 0; font-size: 14px; color: var(--ink); }
+.webRoutes label > input, .webRoutes label > select { margin-top: 0; }
+.webRoutes h3, .webRoutes h4 { overflow-wrap: anywhere; }
+.webRoutes .cr-map text { font-family: system-ui, -apple-system, sans-serif; }
+/* 探すタブの出し方の切り替え（🗺 図と絞り込み・🔤 言葉で探す） */
+.modes { display: flex; margin: 2px 0 10px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.modes button { flex: 1 1 0; border: 0; border-radius: 0; background: var(--panel); font-weight: 600; }
+.modes button + button { border-left: 1px solid var(--line); }
+.modes button.on { background: var(--main); color: #fff; }
+/* PC では、ルートマップを広く見られるよう、探すタブだけ幅を広げる */
+@media (min-width: 900px) { #browseView { max-width: 1180px; } }
+
+/* ---- 写し（本体の src/style.css から。2026-12-19）---- */
+.cr .meta { color: var(--muted); font-size: 12px; margin: 4px 0 8px; }
+.cr .caution { margin: 0 0 10px; padding: 8px 12px; border-radius: 6px; background: var(--warn-bg); color: var(--warn); }
+.cr-intro { margin: 0 0 8px; }
+.cr-controls { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 4px; }
+.cr-controls select { font: inherit; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); max-width: 100%; }
+.cr-sorts { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+.cr-sorts button { font: inherit; font-size: 13px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--fg); cursor: pointer; }
+.cr-sorts button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.cr-h { font-size: 16px; margin: 16px 0 6px; }
+.cr-map-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.cr-map { display: block; }
+.cr-map marker path { fill: var(--muted); }
+.cr-edge { fill: none; stroke: var(--muted); stroke-width: 1.4; opacity: .7; }
+.cr-edge.on { stroke: var(--accent); stroke-width: 3; opacity: 1; }
+.cr-edge.dim { opacity: .2; }
+.cr-badge circle { fill: var(--panel); stroke: #e03131; stroke-width: 1.5; }
+.cr-badge text { font-size: 13px; }
+.cr-badge.on circle { stroke: var(--accent); stroke-width: 2.5; }
+.cr-badge.dim { opacity: .3; }
+.cr-node { cursor: pointer; }
+.cr-node rect { fill: var(--head); stroke: var(--line); stroke-width: 1.5; }
+.cr-node text { fill: var(--fg); font-size: 12px; }
+.cr-node text.cr-rate { fill: var(--accent); font-size: 11px; font-weight: 600; }
+.cr-node.dim { opacity: .3; }
+.cr-node.on rect { stroke: var(--accent); stroke-width: 3; }
+.cr-node.start rect { stroke-dasharray: 5 3; stroke-width: 2.5; }
+.cr-node:focus { outline: none; }
+.cr-node:focus rect, .cr-node:hover rect { stroke: var(--accent); }
+.cr-k-card rect, .cr-key.cr-k-card { fill: #e7f0ff; background: #e7f0ff; }
+.cr-k-cash rect, .cr-key.cr-k-cash { fill: #e6f6e8; background: #e6f6e8; }
+.cr-k-wallet rect, .cr-key.cr-k-wallet { fill: #fff3e3; background: #fff3e3; }
+.cr-k-prepaid rect, .cr-key.cr-k-prepaid { fill: #f6ebff; background: #f6ebff; }
+.cr-k-store rect, .cr-key.cr-k-store { fill: #ffe9ef; background: #ffe9ef; }
+.cr-k-apply rect, .cr-key.cr-k-apply { fill: #eceff2; background: #eceff2; }
+.cr-k-bank rect, .cr-key.cr-k-bank { fill: #e3f8f8; background: #e3f8f8; }
+.cr-k-shop rect, .cr-key.cr-k-shop { fill: #fff9db; background: #fff9db; }
+.cr-node.cr-k-shop { cursor: default; }
+.cr-node.cr-k-shop rect { stroke-width: 2; }
+@media (prefers-color-scheme: dark) {
+  .cr-k-card rect, .cr-key.cr-k-card { fill: #1d3150; background: #1d3150; }
+  .cr-k-cash rect, .cr-key.cr-k-cash { fill: #1d3a25; background: #1d3a25; }
+  .cr-k-wallet rect, .cr-key.cr-k-wallet { fill: #3d2f17; background: #3d2f17; }
+  .cr-k-prepaid rect, .cr-key.cr-k-prepaid { fill: #33224a; background: #33224a; }
+  .cr-k-store rect, .cr-key.cr-k-store { fill: #4a1f2c; background: #4a1f2c; }
+  .cr-k-apply rect, .cr-key.cr-k-apply { fill: #2b3138; background: #2b3138; }
+  .cr-k-bank rect, .cr-key.cr-k-bank { fill: #163b3d; background: #163b3d; }
+  .cr-k-shop rect, .cr-key.cr-k-shop { fill: #3d3613; background: #3d3613; }
+}
+.cr-key { display: inline-block; padding: 0 6px; border: 1px solid var(--line); border-radius: 4px; color: var(--fg); }
+.cr-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.cr-card { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--panel); cursor: pointer; }
+.cr-card.sel { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
+.cr-card.ended { opacity: .6; }
+.cr-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.cr-rank { font-size: 12px; color: var(--muted); min-width: 1.5em; }
+.cr-big { font-size: 22px; font-weight: 700; color: var(--hot); }
+.cr-big.est { color: var(--muted); }
+.cr-big.none { font-size: 14px; color: var(--muted); }
+.cr-tag { font-size: 11px; padding: 0 6px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); }
+.cr-title { margin: 0; font-size: 15px; flex: 1 1 14em; }
+.cr-st { font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--head); color: var(--muted); }
+.cr-st-active { background: #2f9e44; color: #fff; }
+.cr-st-upcoming { background: #1c7ed6; color: #fff; }
+.cr-st-ended { background: #868e96; color: #fff; }
+.cr-facts { display: grid; grid-template-columns: max-content 1fr; gap: 2px 10px; margin: 8px 0; font-size: 13px; }
+.cr-facts dt { color: var(--muted); }
+.cr-facts dd { margin: 0; }
+.cr-chain { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 0; align-items: stretch; }
+.cr-chain li { display: flex; flex-direction: column; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--head); max-width: 16em; }
+.cr-chain li + li { margin-left: 22px; position: relative; }
+.cr-chain li + li::before { content: "→"; position: absolute; left: -18px; top: 6px; color: var(--muted); }
+.cr-chain li.cr-end { background: #fff9db; }
+.cr-or { font-size: 11px; color: var(--muted); margin: 2px 0; }
+@media (prefers-color-scheme: dark) { .cr-chain li.cr-end { background: #3d3613; } }
+.cr-chain li.cr-cut { color: var(--muted); font-size: 12px; justify-content: center; }
+.cr-step { font-weight: 600; font-size: 13px; }
+.cr-srate { font-size: 12px; color: var(--hot); }
+.cr-via { font-size: 11px; font-weight: 600; color: var(--bad); }
+.cr-how { font-size: 12px; color: var(--muted); }
+.cr-caution { font-size: 13px; }
+.cr-caution summary { cursor: pointer; color: var(--warn); }
+.cr-caution ul { margin: 4px 0; padding-left: 1.4em; }
+.cr-src { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
+.cr-src-h { display: block; font-weight: 600; margin-bottom: 2px; }
+.cr-src a { margin-right: 2px; }
+
+/* app「チェーン間ルート」（Issue #19）: 地図と一覧はチャージルート（.cr-*）の見た目を使い、違う所だけここに書く */
+.cn-amount { width: 7em; font: inherit; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); }
+.cn .cr-node text.cn-tok { font-weight: 700; }
+.cn-c-ethereum rect { fill: #e7eaff; }
+.cn-c-arbitrum rect { fill: #e3f1ff; }
+.cn-c-base rect { fill: #e5edff; }
+.cn-c-optimism rect { fill: #ffe7e7; }
+.cn-c-polygon rect { fill: #f1e8ff; }
+.cn-c-solana rect { fill: #e3f8f1; }
+@media (prefers-color-scheme: dark) {
+  .cn-c-ethereum rect { fill: #262b4d; }
+  .cn-c-arbitrum rect { fill: #17304a; }
+  .cn-c-base rect { fill: #1b2a52; }
+  .cn-c-optimism rect { fill: #4a1f1f; }
+  .cn-c-polygon rect { fill: #33224a; }
+  .cn-c-solana rect { fill: #163b30; }
+}
+.cn-ov-bridge rect { fill: var(--panel); stroke-width: 2; }
+.cn-ov-info { margin-top: 4px; }
+.cr-copy { margin-left: auto; font: inherit; font-size: 12px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--fg); cursor: pointer; }
+.cr-copy:hover { border-color: var(--accent); }
+/* app「送金ルート」（src/transfer.js。Issue #29）: チャージルートの cr- の見た目を使い、箱の種類（証券・第三者のサービス）と受付の締めだけ足す */
+.cr-k-securities rect, .cr-key.cr-k-securities { fill: #e7f0ff; background: #e7f0ff; }
+.cr-k-service rect, .cr-key.cr-k-service { fill: #fff3e3; background: #fff3e3; }
+@media (prefers-color-scheme: dark) {
+  .cr-k-securities rect, .cr-key.cr-k-securities { fill: #1d3150; background: #1d3150; }
+  .cr-k-service rect, .cr-key.cr-k-service { fill: #3d2f17; background: #3d2f17; }
+}
+.tr .cr-big { color: var(--teal); }
+.tr .cr-big.none { color: var(--muted); }
+.tr-kind { font-size: 11px; color: var(--muted); }
+.tr-st-open { background: #2f9e44; color: #fff; }
+.tr-st-closed { background: #e8590c; color: #fff; }
+.tr-cut { font-size: 12px; padding: 0 6px; border-radius: 999px; border: 1px solid var(--line); }
+.tr-cut-true { border-color: var(--good); color: var(--good); }
+.tr-cut-false { border-color: var(--orange); color: var(--orange); }
+/* app「研究費ルート」（src/grants.js。Issue #126）: チャージルートの cr- の見た目を使い、箱の種類（申請できる人・出し手・制度）と期限の状態だけ足す */
+.gr-k-who rect, .cr-key.gr-k-who { fill: #e7f0ff; background: #e7f0ff; }
+.gr-k-funder rect, .cr-key.gr-k-funder { fill: #e6f6e8; background: #e6f6e8; }
+.gr-k-grant rect, .cr-key.gr-k-grant { fill: #fff9db; background: #fff9db; }
+.cr-node.gr-k-funder { cursor: default; }
+@media (prefers-color-scheme: dark) {
+  .gr-k-who rect, .cr-key.gr-k-who { fill: #1d3150; background: #1d3150; }
+  .gr-k-funder rect, .cr-key.gr-k-funder { fill: #1d3a25; background: #1d3a25; }
+  .gr-k-grant rect, .cr-key.gr-k-grant { fill: #3d3613; background: #3d3613; }
+}
+.gr .cr-big { color: var(--teal); }
+.gr .cr-big.none { color: var(--muted); }
+.gr-st-open, .gr-st-anytime { background: #2f9e44; color: #fff; }
+.gr-st-soon { background: #e03131; color: #fff; }
+.gr-st-upcoming { background: #1c7ed6; color: #fff; }
+.gr-st-closed { background: #868e96; color: #fff; }
+.gr-sum { margin: 6px 0; font-size: 13px; }
+.gr .cr-controls input[type="checkbox"] { margin-right: 2px; }
+/* いま申請できる件数・年齢の欄・タグの札（#126 の返事）。選んだタグは主役の色で塗る */
+.gr-now { margin: 0 0 8px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--head); font-size: 14px; }
+.gr-age { width: 4.5em; font: inherit; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); }
+.gr-tag { font: inherit; font-size: 12px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--head); color: var(--fg); cursor: pointer; }
+.gr-tag:hover, .gr-ctag:hover { border-color: var(--accent); }
+.gr-tag.on, .gr-ctag.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.gr-n { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.gr-tag.on .gr-n { color: inherit; }
+.gr-clear { font: inherit; font-size: 12px; font-weight: 400; margin-left: 8px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--fg); cursor: pointer; }
+.gr-ctags { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+.gr-ctag { font: inherit; font-size: 11px; background: none; cursor: pointer; }
+/* 選んだ制度の文字の情報（#131）: なぞって選べる文と「全部コピー」 */
+.gr-focus { margin: 8px 0; padding: 10px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--panel); }
+.gr-focus-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.gr-focus-title { flex: 1 1 12em; margin: 0; font-size: 14px; }
+.gr-focus .cr-copy, .cr-copy + .cr-copy { margin-left: 0; }
+.gr-focus-text { margin: 8px 0 4px; padding: 8px 10px; max-height: 45vh; overflow: auto; border: 1px dashed var(--line); border-radius: 6px; background: var(--head);
+  font: inherit; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; -webkit-user-select: text; user-select: text; }
+/* 採択事例（#139）: 出すものの切り替え・分類の見出し・事例の箱（スマホは 1 列、広い画面は並べる）。分類ごとに左の線の色を変える */
+.gr-views { display: flex; gap: 0; margin: 12px 0 6px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.gr-views button { flex: 1 1 0; font: inherit; font-size: 14px; font-weight: 600; padding: 8px 6px; border: 0; background: var(--panel); color: var(--fg); cursor: pointer; }
+.gr-views button + button { border-left: 1px solid var(--line); }
+.gr-views button.on { background: var(--accent); color: var(--on-accent); }
+.gr-views button.on .gr-n { color: inherit; }
+.gr-case-group { margin: 12px 0; }
+.gr-case-gh { margin: 0 0 6px; font-size: 15px; }
+.gr-case-list { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 8px; }
+.gr-case-grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.gr-case { padding: 8px 10px; border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 8px; background: var(--panel); -webkit-user-select: text; user-select: text; }
+.gr-case-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 11px; }
+.gr-case-kind { padding: 1px 8px; border-radius: 999px; background: var(--head); border: 1px solid var(--line); }
+.gr-case-year { color: var(--muted); font-variant-numeric: tabular-nums; }
+.gr-case-title { margin: 4px 0 2px; font-size: 14px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.gr-case-who { margin: 0; font-size: 12px; color: var(--muted); }
+.gr-case-sum { margin: 4px 0; font-size: 13px; line-height: 1.5; }
+.gr-case-foot { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; margin: 4px 0 0; font-size: 12px; }
+.gr-case-chk { color: var(--muted); font-size: 11px; }
+.gr-case-grant { font: inherit; font-size: 12px; padding: 1px 8px; border: 1px solid var(--accent); border-radius: 999px; background: none; color: var(--accent); cursor: pointer; }
+.gr-cases { margin: 6px 0; }
+.gr-cases > summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+.gr-case-stat, .gr-case-trend { margin: 4px 0; font-size: 12px; }
+.gr-ck-basic { border-left-color: #4263eb; } .gr-ck-tech { border-left-color: #868e96; } .gr-ck-med { border-left-color: #e64980; }
+.gr-ck-it { border-left-color: #1098ad; } .gr-ck-society { border-left-color: #ae3ec9; } .gr-ck-env { border-left-color: #37b24d; }
+.gr-ck-product { border-left-color: #f76707; } .gr-ck-factory { border-left-color: #5c7cfa; } .gr-ck-sales { border-left-color: #f59f00; }
+.gr-ck-succession { border-left-color: #a9746e; } .gr-ck-infra { border-left-color: #7048e8; } .gr-ck-dapp { border-left-color: #12b886; }
+.gr .cr-card { -webkit-user-select: text; user-select: text; }
+.gr .cr-card.sel :where(p, dl, h4, li, .cr-src) { cursor: text; }
+/* 地図に出すもの（Issue #34）: 種類ごとの札。押すと出す・隠すが入れ替わる。隠した札は薄くして線で消す */
+.tr-filter { margin: 10px 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.tr-filter .cr-h { margin-top: 0; }
+.tr-frow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 6px 0; }
+.tr-fh { font-size: 13px; font-weight: 600; min-width: 7em; }
+.tr-bulk { display: inline-flex; gap: 4px; }
+.tr-bulk button { font: inherit; font-size: 11px; padding: 1px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); color: var(--muted); cursor: pointer; }
+.tr-chips { display: flex; flex-wrap: wrap; gap: 4px; flex-basis: 100%; }
+.tr-chip { font: inherit; font-size: 12px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--head); color: var(--fg); cursor: pointer; }
+.tr-chip.cr-key { border-radius: 999px; padding: 2px 8px; }
+.tr-chip[aria-pressed="true"] { border-color: var(--accent); }
+.tr-chip.off { opacity: .45; text-decoration: line-through; border-style: dashed; }
+.tr-chip:hover, .tr-bulk button:hover { border-color: var(--accent); }
+.cn-card { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--panel); cursor: pointer; }
+.cn-card.sel { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
+.cn-card.blocked { opacity: .6; }
+.cn .cr-big { color: var(--info); }
+.cn-fact { font-size: 13px; color: var(--muted); }
+.cn-badges { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 6px 0; font-size: 12px; }
+.cn-liq, .cn-gas { padding: 1px 8px; border-radius: 999px; background: var(--head); color: var(--fg); }
+.cn-liq-unlimited, .cn-liq-ok { background: #2f9e44; color: #fff; }
+.cn-liq-split { background: #f08c00; color: #fff; }
+.cn-liq-short { background: #c92a2a; color: #fff; }
+.cn-gas.bad { background: #c92a2a; color: #fff; }
+.cn-problems { margin: 4px 0; padding-left: 1.4em; font-size: 13px; color: var(--bad); }
+.cn-hops { margin: 6px 0 0; padding-left: 1.4em; display: grid; gap: 6px; }
+.cn-hops li { display: flex; flex-direction: column; gap: 1px; }
+.cn-via { font-size: 13px; }
+.cn-fee { font-size: 12px; color: var(--info); }
+.cn-flags { display: flex; flex-wrap: wrap; gap: 4px; }

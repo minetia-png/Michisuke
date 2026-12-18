@@ -83,6 +83,7 @@
       document.head.appendChild(s);
     });
   }
+  let dataBase = "";        // データを読めた置き場（data/ か ../src/）。図と絞り込みの画面のファイルも、ここから読む（#188）
   async function loadData() {
     let base = "";
     for (const t of C.TOPICS) {
@@ -96,6 +97,15 @@
       const v = window[t.global];
       if (v && typeof v === "object") data[t.id] = v;
     }
+    dataBase = base;
+  }
+  // 図と絞り込み（#188）の画面のファイル。開いたときには読まず、その種類を出すときに 1 度だけ読む
+  const viewLoads = {};
+  function loadView(topicId) {
+    return C.viewFiles(topicId).reduce((p, f) => p.then(() => {
+      if (!viewLoads[f]) viewLoads[f] = loadScript((dataBase || C.DATA_DIRS[0]) + f).catch((e) => { delete viewLoads[f]; throw e; });
+      return viewLoads[f];
+    }), Promise.resolve());
   }
 
   // ---- AI に送る。道具（read_items）を頼まれたら、この端末のデータから返して続ける。返すのは { text, cut, reads: 読んだ id } ----
@@ -271,9 +281,56 @@
         : '<p class="note">公式のページは、データに入っていません（出典未確認）</p>') + "</li>";
   }
   function renderBrowse() {
-    const tp = C.topicOf(settings.topic), d = data[tp.id];
+    const tp = C.topicOf(settings.topic);
     $("browseChips").innerHTML = C.TOPICS.map((t) => '<button type="button" class="chip' + (t.id === tp.id ? " on" : "") + '" data-topic="' + t.id + '" aria-pressed="' + (t.id === tp.id) + '">' +
       esc(t.icon + " " + t.name) + "</button>").join("");
+    const mode = C.validBrowseMode(ui.browseMode);
+    for (const b of $("browseModes").querySelectorAll("[data-mode]")) { const on = b.dataset.mode === mode; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }
+    $("webPane").hidden = mode !== "map";
+    $("wordsPane").hidden = mode !== "words";
+    if (mode === "map") renderWeb(tp); else renderWords(tp);
+  }
+
+  // ---- 図と絞り込み（#188）。本体の画面（window.CL.<mod>）を #webRoutes に描く。押す・選ぶの扱いも本体の画面がする ----
+  let webMod = null;        // いま #webRoutes に描いている本体の画面の名前
+  let webWant = "";         // 最後に出そうとした種類（読み込みの途中で種類を替えたときに、古いほうを描かない）
+  async function renderWeb(tp) {
+    const el = $("webRoutes"), v = C.VIEWS[tp.id];
+    webWant = tp.id;
+    if (!data[tp.id]) { unmountWeb(); el.innerHTML = ""; $("webNote").textContent = "⚠️ " + tp.full + "のデータを読めませんでした（ネットにつないで開き直してください）。"; return; }
+    const CL = window.CL || {};
+    if (!CL[v.mod]) {
+      $("webNote").textContent = "🔄 " + tp.full + "の画面を読んでいます…";
+      try { await loadView(tp.id); }
+      catch (e) {
+        if (webWant !== tp.id) return;
+        unmountWeb(); el.innerHTML = "";
+        $("webNote").textContent = "⚠️ " + tp.full + "の画面のファイルを読めませんでした（ネットにつないで開き直すか、🔤 言葉で探す を使ってください）。";
+        return;
+      }
+      if (webWant !== tp.id || ui.tab !== "browse" || C.validBrowseMode(ui.browseMode) !== "map") return;
+    }
+    const mod = (window.CL || {})[v.mod];
+    if (!mod || typeof mod.mount !== "function") { $("webNote").textContent = "⚠️ " + tp.full + "の画面を出せませんでした。"; return; }
+    if (webMod && webMod !== v.mod) unmountWeb();
+    $("webNote").textContent = tp.icon + " " + tp.full + "（ウェブの crypto_lab と同じ画面）";
+    try { mod.mount(el, {}); webMod = v.mod; }
+    catch (e) { el.innerHTML = ""; webMod = null; $("webNote").textContent = "⚠️ " + tp.full + "の画面を描けませんでした: " + ((e && e.message) || e); }
+  }
+  function unmountWeb() {
+    const mod = webMod && (window.CL || {})[webMod];
+    if (mod && typeof mod.unmount === "function") { try { mod.unmount(); } catch (e) { /* 外せなくても描き替える */ } }
+    webMod = null;
+  }
+  $("browseModes").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-mode]");
+    if (!b) return;
+    ui.browseMode = C.validBrowseMode(b.dataset.mode);
+    renderBrowse();
+  });
+
+  function renderWords(tp) {
+    const d = data[tp.id];
     if (!d) { $("browseNote").textContent = "⚠️ " + tp.full + "のデータを読めませんでした（ネットにつないで開き直してください）。"; $("browseList").innerHTML = ""; return; }
     const r = C.browse(tp.id, d, today(), { q: $("browseQ").value, ended: $("browseEnded").checked });
     const o = C.overview(tp.id, d, today());
@@ -355,7 +412,7 @@
   });
 
   // ---- 最新か確かめる（しらせ番と同じ形）----
-  const PAGE_FILES = ["./", "index.html", "core.js", "app.js", "style.css", "manifest.webmanifest", "icon.svg", "icon-maskable.svg"];
+  const PAGE_FILES = ["./", "index.html", "core.js", "app.js", "style.css", "routes.css", "manifest.webmanifest", "icon.svg", "icon-maskable.svg"];
   $("checkVer").addEventListener("click", async () => {
     const msg = $("verMsg");
     if (location.protocol === "file:") { msg.textContent = "📁 ファイルから開いているので確かめられません"; return; }

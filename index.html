@@ -17,6 +17,7 @@
 <!-- iPhone のホーム画面のアイコンは PNG しか使わないので、app.js が icon.svg から PNG を描いて、ここを差し替える -->
 <link rel="apple-touch-icon" id="touchIcon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="routes.css">
 </head>
 <body>
   <main id="main">
@@ -28,7 +29,7 @@
       <div id="chatLog" class="chatLog" aria-live="polite"></div>
       <p id="chatMsg" class="note" role="status"></p>
       <p id="chatErr" class="error" role="alert"></p>
-      <p class="note" id="keyHint" hidden>🔑 AI に相談するには、⚙️ 設定で Claude の API キーを入れてください。キーが無くても、<button type="button" id="goBrowse" class="linkBtn">🔎 キーなしで探す</button> で、同じデータを言葉で絞って確かめられます。</p>
+      <p class="note" id="keyHint" hidden>🔑 AI に相談するには、⚙️ 設定で Claude の API キーを入れてください。キーが無くても、<button type="button" id="goBrowse" class="linkBtn">🔎 キーなしで探す</button> で、同じデータをルートマップと地域などの絞り込み・言葉で確かめられます。</p>
       <div class="sendRow">
         <textarea id="chatIn" rows="2" maxlength="2000" aria-label="みちすけに相談する"></textarea>
         <button type="button" id="chatGo" class="primary" aria-label="送る">送る</button>
@@ -40,17 +41,31 @@
       <p class="note">相談は種類（チャージ・チェーン・送金・研究費・税金・公募）ごとに分かれます。AI に送るのは、選んだ種類のデータ・書いた文・その種類の前の会話（8 つまで）・⚙️ 設定の「使う人の前提」です。薦めた物のカードとリンクは、この app のデータから出します（AI が書いた URL は使いません）。AI の案はまちがうことがあり、データも調べた日の時点のものです。申し込む・使う前に、公式のページで確かめてください。パスワード・カード番号・口座番号・秘密鍵は書かないでください。</p>
     </section>
 
-    <!-- キーなしで探す（#184）: AI を使わずに、この端末のデータを言葉で絞って並べる。どこにも送らない -->
+    <!-- キーなしで探す（#184）: AI を使わずに、この端末のデータを絞って並べる。どこにも送らない。
+         出し方は 2 つ（#188）: 🗺 図と絞り込み（本体の画面をそのまま出す。ルートマップ・地域などの選ぶ欄・並べ方）と、🔤 言葉で探す -->
     <section id="browseView" class="view" data-screen="michi.browse" hidden>
       <h2 class="appName">🔎 キーなしで探す <small>API キーを使わずに、データを確かめる</small></h2>
       <div class="chips" id="browseChips" role="group" aria-label="探す種類"></div>
-      <div class="row">
-        <input type="search" id="browseQ" maxlength="100" placeholder="例: PayPay 東京都" aria-label="探す言葉（空白で区切ると、全部を含む物だけ）">
+      <div class="modes" id="browseModes" role="group" aria-label="出し方" data-screen="michi.browse.modes">
+        <button type="button" data-mode="map" aria-pressed="true" class="on">🗺 図と絞り込み</button>
+        <button type="button" data-mode="words" aria-pressed="false">🔤 言葉で探す</button>
       </div>
-      <label class="check"><input type="checkbox" id="browseEnded"> 終わった物（受付終了を含む）も出す</label>
-      <p id="browseNote" class="note" role="status"></p>
-      <ol id="browseList" class="picks"></ol>
-      <p class="note">ここは AI を使わず、この app と一緒に配っているデータを、この端末の中で絞って並べるだけです（何も送りません。探した言葉も残しません）。並びは、いま使える → これから → いつでも → 期限が未確認 → 終わった の順で、同じ中では還元率・金額の大きい順です。データは調べた日の時点のものです。使う前に ↗ 公式のページで確かめてください。</p>
+      <!-- 図と絞り込み（#188）: 本体の 6 つの画面（src/charge.js ほか）を、ここに描く -->
+      <div id="webPane" data-screen="michi.browse.map">
+        <p id="webNote" class="note" role="status"></p>
+        <div id="webRoutes" class="webRoutes"></div>
+        <p class="note">ここはウェブの crypto_lab の画面と同じ部品で、同じデータを描きます（AI を使わず、何も送りません。選び方も残しません）。箱を押すとそこを起点にし、カードを押すとその道筋が太くなります。データを直す欄は、みちすけには出しません。使う前に公式のページで確かめてください。</p>
+      </div>
+      <!-- 言葉で探す（#184） -->
+      <div id="wordsPane" data-screen="michi.browse.words" hidden>
+        <div class="row">
+          <input type="search" id="browseQ" maxlength="100" placeholder="例: PayPay 東京都" aria-label="探す言葉（空白で区切ると、全部を含む物だけ）">
+        </div>
+        <label class="check"><input type="checkbox" id="browseEnded"> 終わった物（受付終了を含む）も出す</label>
+        <p id="browseNote" class="note" role="status"></p>
+        <ol id="browseList" class="picks"></ol>
+        <p class="note">ここは AI を使わず、この app と一緒に配っているデータを、この端末の中で絞って並べるだけです（何も送りません。探した言葉も残しません）。並びは、いま使える → これから → いつでも → 期限が未確認 → 終わった の順で、同じ中では還元率・金額の大きい順です。データは調べた日の時点のものです。使う前に ↗ 公式のページで確かめてください。</p>
+      </div>
     </section>
 
     <!-- 設定 -->

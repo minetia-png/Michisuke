@@ -8,7 +8,7 @@
   "use strict";
 
   // アプリのバージョン。sw.js の VERSION と同じ文字にする（テストで確かめる）。中身を変えたら両方を上げる。
-  const APP_VERSION = "crypto_lab_michi-v2";
+  const APP_VERSION = "crypto_lab_michi-v3";
   function parseSwVersion(text) {
     const m = /const VERSION = "([^"]+)"/.exec(String(text || ""));
     return m ? m[1] : null;
@@ -75,6 +75,27 @@
       examples: ["短い小説を書いた。1 か月以内に出せる公募は？", "イラストで、賞金の大きい公募は？", "高校生でも出せる公募を教えて"] }
   ];
   const TOPIC_IDS = TOPICS.map((t) => t.id);
+
+  // ---- 図と絞り込み（#188）。本体の 6 つの画面（ルートマップ・地域や起点などの選ぶ欄・並べ方・カード）を、そのまま読んで出す ----
+  // file: 本体の画面のファイル（データと同じ置き場 data/ か ../src/ にある）。mod: それが window.CL に出す名前。
+  // 研究費・税金・公募・送金・チェーンの画面は、チャージルートの部品（CL.charge）を使うので、charge.js を先に読む。
+  // 本体の画面は通信も保存もしない（この端末のデータを描くだけ）。データを直す欄（routes_edit.js）は読まないので出ない。
+  const VIEWS = {
+    charge: { file: "charge.js", mod: "charge" },
+    chains: { file: "chain.js", mod: "chain" },
+    transfer: { file: "transfer.js", mod: "transfer" },
+    grants: { file: "grants.js", mod: "grants" },
+    tax: { file: "tax.js", mod: "tax" },
+    kobo: { file: "kobo.js", mod: "kobo" }
+  };
+  const VIEW_BASE = "charge.js";
+  /** その種類の画面を出すのに読むファイル（読む順。charge.js が先）。 */
+  function viewFiles(topicId) {
+    const v = VIEWS[validTopic(topicId)];
+    return v.file === VIEW_BASE ? [VIEW_BASE] : [VIEW_BASE, v.file];
+  }
+  /** 探すタブの出し方。map（図と絞り込み。既定）か words（言葉で探す）。 */
+  function validBrowseMode(m) { return m === "words" ? "words" : "map"; }
   function topicOf(id) { return TOPICS.find((t) => t.id === id) || TOPICS[0]; }
   function validTopic(id) { return TOPIC_IDS.includes(id) ? id : TOPICS[0].id; }
 
@@ -488,7 +509,7 @@
   const api = {
     APP_VERSION, parseSwVersion, shortVersion,
     ENDPOINT, MAX_TOKENS, MAX_INPUT, MAX_PROFILE, MAX_CHAT, HISTORY_SENT, INLINE_MAX, ITEM_MAX_CHARS, READ_MAX_IDS, TOOL_ROUNDS, MAX_PICKS, DEFAULT_MODEL, MODELS, DATA_DIRS,
-    TOPICS, TOPIC_IDS, topicOf, validTopic, CATS,
+    TOPICS, TOPIC_IDS, topicOf, validTopic, CATS, VIEWS, VIEW_BASE, viewFiles, validBrowseMode,
     validModel, validKey, buildRequest, safeUrl, cut,
     dateOf, localDate, dayNum, daysLeft, dateLabel, leftText, yen,
     itemsOf, nodeName, stateOf, partsOf, lineOf, hopLine, fullOf, catalog, overview, cardOf,
