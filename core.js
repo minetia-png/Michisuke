@@ -8,10 +8,15 @@
   "use strict";
 
   // アプリのバージョン。sw.js の VERSION と同じ文字にする（テストで確かめる）。中身を変えたら両方を上げる。
-  const APP_VERSION = "crypto_lab_michi-v4";
+  const APP_VERSION = "crypto_lab_michi-v5";
   function parseSwVersion(text) {
     const m = /const VERSION = "([^"]+)"/.exec(String(text || ""));
     return m ? m[1] : null;
+  }
+  /** a が b より古いバージョンか（末尾の v の後ろの数で比べる。数が読めなければ false）。配るサイトは、出した直後に前のファイルを返すことがある（#196） */
+  function isOlder(a, b) {
+    const n = (v) => { const m = /-v(\d+)$/.exec(String(v || "")); return m ? +m[1] : NaN; };
+    return n(a) < n(b);
   }
   function shortVersion(v) { return String(v || "").replace(/^crypto_lab_michi-/, ""); }
 
@@ -507,7 +512,7 @@
   function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
 
   const api = {
-    APP_VERSION, parseSwVersion, shortVersion,
+    APP_VERSION, parseSwVersion, shortVersion, isOlder,
     ENDPOINT, MAX_TOKENS, MAX_INPUT, MAX_PROFILE, MAX_CHAT, HISTORY_SENT, INLINE_MAX, ITEM_MAX_CHARS, READ_MAX_IDS, TOOL_ROUNDS, MAX_PICKS, DEFAULT_MODEL, MODELS, DATA_DIRS,
     TOPICS, TOPIC_IDS, topicOf, validTopic, CATS, VIEWS, VIEW_BASE, viewFiles, validBrowseMode,
     validModel, validKey, buildRequest, safeUrl, cut,
