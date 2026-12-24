@@ -1,7 +1,7 @@
 // app「チャージルート」（Issue #17）: クレカ・現金から、チャージを重ねてポイントの還元を受ける道筋（チャージルート）を並べ、地図に描く。
 // データは src/charge_routes.js（window.CRYPTO_LAB_CHARGE。手で足す。出典未確認）。この画面は通信も保存もしない。
 // できること:
-//   - 並べ方: 還元率の高い順（既定）・期限の近い順・上限の大きい順。期限の過ぎたルートは隠す（「期限切れも出す」で出す）。
+//   - 並べ方: 還元率の高い順（既定）・期限の近い順・上限の大きい順・地域ごと（都道府県を北から、全国は後ろ。#200）。期限の過ぎたルートは隠す（「期限切れも出す」で出す）。
 //   - 起点: カード・現金・チャージ先を選ぶと、それを通るルートだけを、その地点から先で並べ・描く（「すべて」は全部）。
 //   - ルートマップ: 選んだルートの道筋を、左から右へ箱と線の SVG で描く。同じチャージ先は 1 つの箱にまとめる。
 //     列は「前の箱の列 + 1」のいちばん大きい値（最長の道）。ルートを押すとそのルートの線が太くなり、段の還元率が箱の下に出る。
@@ -15,7 +15,7 @@
   const KINDS = { card: "クレカ", bank: "銀行口座", cash: "現金", wallet: "チャージ先", prepaid: "プリペイド", store: "店で買う", apply: "申込", shop: "お店（最後に払う所）" };
   // 線の印（段の via に書く。その段に入る線に印を出す）。#17 の返事: au PAY → ワンバンクは Apple Pay 経由でないとポイントが付かない
   const VIAS = { applepay: { mark: "🍎", name: "Apple Pay 経由", note: "Apple Pay を通してチャージしないとポイントが付かない" } };
-  const SORTS = [["rate", "還元率の高い順"], ["deadline", "期限の近い順"], ["cap", "上限の大きい順"]];
+  const SORTS = [["rate", "還元率の高い順"], ["deadline", "期限の近い順"], ["cap", "上限の大きい順"], ["area", "地域ごと"]];
   const BOX_W = 150, BOX_H = 44, GAP_X = 46, GAP_Y = 22, PAD = 12, LABEL_H = 16;
   const st = { el: null, area: "all", start: "all", sort: "rate", showEnded: false, selected: null, now: null };
 
@@ -118,8 +118,13 @@
     return future[0] || null;
   }
 
-  // 並べる。key: "rate" | "deadline" | "cap"。値の無いものは後ろ。同じなら題の順
+  // 並べる。key: "rate" | "deadline" | "cap" | "area"。値の無いものは後ろ。同じなら題の順
+  //   area（#200）: 都道府県を北から順にまとめ、全国のものは後ろ。同じ地域の中は還元率の高い順
   function sortRoutes(routes, key, now) {
+    if (key === "area") {
+      const at = (r) => (r.area && r.area.pref ? prefRank(r.area.pref) : PREFS.length + 1);
+      return sortRoutes(routes, "rate", now).map((r, i) => ({ r, i, k: at(r) })).sort((a, b) => a.k - b.k || a.i - b.i).map((x) => x.r);
+    }
     const val = (r) => {
       if (key === "deadline") { const d = nextDeadline(r, now); return d ? d.at.getTime() : null; }
       if (key === "cap") return r.cap && typeof r.cap.amount === "number" ? -r.cap.amount : null;
@@ -433,14 +438,14 @@
   const PREFS = ["北海道", "青森県", "岩手県", "宮城県", "秋田県", "山形県", "福島県", "茨城県", "栃木県", "群馬県", "埼玉県", "千葉県", "東京都", "神奈川県",
     "新潟県", "富山県", "石川県", "福井県", "山梨県", "長野県", "岐阜県", "静岡県", "愛知県", "三重県", "滋賀県", "京都府", "大阪府", "兵庫県", "奈良県", "和歌山県",
     "鳥取県", "島根県", "岡山県", "広島県", "山口県", "徳島県", "香川県", "愛媛県", "高知県", "福岡県", "佐賀県", "長崎県", "熊本県", "大分県", "宮崎県", "鹿児島県", "沖縄県"];
+  function prefRank(p) { const k = PREFS.indexOf(p); return k < 0 ? PREFS.length : k; }   // 北から何番目か。一覧に無い名前は後ろ
   function areaText(r) { return r.area && r.area.pref ? r.area.pref + (r.area.city ? " " + r.area.city : "") : "全国"; }
   // 選ぶ欄に出す都道府県（データに出てくるものだけ。北から順）と、それぞれのルートの数: [[名前, 数]]
   function areaChoices(d) {
     d = d || data();
     const n = {};
     for (const r of d.routes) if (r.area && r.area.pref) n[r.area.pref] = (n[r.area.pref] || 0) + 1;
-    const at = (p) => { const k = PREFS.indexOf(p); return k < 0 ? PREFS.length : k; };
-    return Object.keys(n).sort((a, b) => at(a) - at(b) || (a < b ? -1 : 1)).map((p) => [p, n[p]]);
+    return Object.keys(n).sort((a, b) => prefRank(a) - prefRank(b) || (a < b ? -1 : 1)).map((p) => [p, n[p]]);
   }
   function routesInArea(routes, area) {
     if (!area || area === "all") return routes.slice();

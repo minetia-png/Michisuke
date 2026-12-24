@@ -61,10 +61,18 @@
         <div class="row">
           <input type="search" id="browseQ" maxlength="100" placeholder="例: PayPay 東京都" aria-label="探す言葉（空白で区切ると、全部を含む物だけ）">
         </div>
+        <!-- 地域と並べ方（#200）。都道府県の付いた物が無い種類では、まるごと隠す -->
+        <div class="row browseBy" id="browseBy">
+          <select id="browseArea" aria-label="地域"></select>
+          <select id="browseSort" aria-label="並べ方">
+            <option value="">並べ方: 使える順</option>
+            <option value="area">並べ方: 地域ごと</option>
+          </select>
+        </div>
         <label class="check"><input type="checkbox" id="browseEnded"> 終わった物（受付終了を含む）も出す</label>
         <p id="browseNote" class="note" role="status"></p>
         <ol id="browseList" class="picks"></ol>
-        <p class="note">ここは AI を使わず、この app と一緒に配っているデータを、この端末の中で絞って並べるだけです（何も送りません。探した言葉も残しません）。並びは、いま使える → これから → いつでも → 期限が未確認 → 終わった の順で、同じ中では還元率・金額の大きい順です。データは調べた日の時点のものです。使う前に ↗ 公式のページで確かめてください。</p>
+        <p class="note">ここは AI を使わず、この app と一緒に配っているデータを、この端末の中で絞って並べるだけです（何も送りません。探した言葉も残しません）。並びは、いま使える → これから → いつでも → 期限が未確認 → 終わった の順で、同じ中では還元率・金額の大きい順です。「地域ごと」にすると、都道府県を北から順にまとめ、全国の物を後ろに置きます。地域で都道府県を選ぶと、その都道府県の物と全国の物だけが出ます。データは調べた日の時点のものです。使う前に ↗ 公式のページで確かめてください。</p>
       </div>
     </section>
 

@@ -37,6 +37,7 @@ h3 { font-size: 16px; margin: 4px 0; overflow-wrap: anywhere; }
 .error { color: var(--over); font-size: 14px; margin: 6px 0 0; min-height: 1em; }
 .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .row input, .row select { flex: 1; min-width: 0; }
+.browseBy { margin-top: 8px; }
 .spacer { flex: 1; }
 :where(button, a, summary, [tabindex]):focus-visible { outline: 2px solid var(--main-ink); outline-offset: 2px; }
 :where(input, textarea, select):focus { outline: 2px solid transparent; border-color: var(--main); box-shadow: 0 0 0 3px var(--main-ring); }

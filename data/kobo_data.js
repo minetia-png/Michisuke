@@ -30,14 +30,15 @@
 //     sources: [src(url, 題, 検索の要約だけなら true)]
 //   }]
 //   ※ URL を書くなら sources の src("…") の 1 つ目の値だけにする（コメントにも書かない）。リンクとして持つだけで、通信しない。
-//     src(url, title, search) は { url, title, retrieved: 調べた日, checked: search なら "search" } を作る。
+//     src(url, title, search, day) は { url, title, retrieved: 調べた日（day が無ければ D）, checked: search なら "search" } を作る。
 (function (window) {
   const D = "2026-12-08";
-  const src = (url, title, search) => (search ? { url: url, title: title, retrieved: D, checked: "search" } : { url: url, title: title, retrieved: D });
+  const D2 = "2026-12-25";   // 12/8 のあとに締切が来た公募と、毎月の公募を開き直した日（Issue #200。全部ではない）
+  const src = (url, title, search, day) => (search ? { url: url, title: title, retrieved: day || D, checked: "search" } : { url: url, title: title, retrieved: day || D });
   const NOFEE = "公式のページに記載なし";
   window.CRYPTO_LAB_KOBO = {
     asof: D,
-    origin: "2026-12-08 に各公募の公式のページと Web 検索で調べたもの（ページを開かず、検索の要約だけで確かめた公募は、カードのリンクの横にそう書いてあります）",
+    origin: "2026-12-08 に各公募の公式のページと Web 検索で調べ、2026-12-25 に、締切が来た公募と毎月の公募だけを見直したもの（ページを開かず、検索の要約だけで確かめた公募は、カードのリンクの横にそう書いてあります）",
     nodes: {
       any: { name: "だれでも（プロ・アマ問わず）", short: "だれでも", kind: "who" },
       ama: { name: "新人（商業出版・デビューの経験がない人）", short: "新人・未デビュー", kind: "who" },
@@ -61,8 +62,8 @@
         call: "第 43 回", deadline: "2026-12-10", time: "消印有効",
         result: "2027 年 5 月に筑摩書房のサイトで発表。PR 誌「ちくま」2027 年 7 月号にも掲載",
         summary: "筑摩書房が募る小説の公募。受賞作と最終候補作は、2027 年 6 月刊行予定の『太宰治賞 2027』に収録される。",
-        cautions: ["当選作の出版・配信・映像化などの権利は筑摩書房が管理する", "応募原稿は返却されない"],
-        sources: [src("https://www.chikumashobo.co.jp/dazai/article/111350/", "筑摩書房 第 43 回太宰治賞 作品募集")]
+        cautions: ["第 43 回は締め切った。第 44 回の要項は、2026-12-25 の時点でまだ出ていない", "当選作の出版・配信・映像化などの権利は筑摩書房が管理する", "応募原稿は返却されない"],
+        sources: [src("https://www.chikumashobo.co.jp/dazai/article/111350/", "筑摩書房 第 43 回太宰治賞 作品募集", false, D2)]
       },
       {
         id: "ranpo_sho", title: "江戸川乱歩賞", short: "江戸川乱歩賞",
@@ -315,7 +316,7 @@
           "著作権は応募者に残るが、市と市が認めた団体が無償で使える。著作者人格権は行使しない",
           "受賞者が 18 歳未満のときは、賞金の代わりに同じ額の図書カードなど"
         ],
-        sources: [src("https://www.city.iida.lg.jp/soshiki/160/dougacontest3.html", "令和 8 年度飯田市 PR 動画コンテスト（飯田市ホームページ）")]
+        sources: [src("https://www.city.iida.lg.jp/soshiki/160/dougacontest3.html", "令和 8 年度飯田市 PR 動画コンテスト（飯田市ホームページ）", false, D2)]
       },
       {
         id: "gyunyu_iina_movie", title: "第 3 回「牛乳って、いいな。」動画コンテスト", short: "牛乳って、いいな。",
@@ -531,8 +532,8 @@
         call: "第 117 回 12 月期", deadline: "2026-12-31", time: "郵送は当日消印有効、Web は 23:59",
         usual: "毎月開催（毎月末締切）", result: "2027 年 1 月中旬発売の本誌で発表（予定）",
         summary: "週刊少年ジャンプが毎月開く新人漫画賞。ページ数の幅が広く、ストーリーとギャグの両方を受け付ける。",
-        cautions: ["著作権は応募者に残るが、受賞すると出版・公衆送信・二次利用は集英社が独占して許諾を受ける", "審査が終わるまで同じ作品をほかの漫画賞に出さない", "毎月あるので、この回を過ぎたら次の月の回を公式で確かめる"],
-        sources: [src("https://www.jump-mangasho.com/award/shinsekai/", "JUMP 新世界漫画賞 応募要項"), src("https://www.jump-mangasho.com/", "ジャンプの漫画賞 一覧")]
+        cautions: ["著作権は応募者に残るが、受賞すると出版・公衆送信・二次利用は集英社が独占して許諾を受ける", "審査が終わるまで同じ作品をほかの漫画賞に出さない", "締切を過ぎた Web 投稿は、自動で次の月の審査の対象になる。第 118 回の要項は、2026-12-25 の時点でまだ出ていない"],
+        sources: [src("https://www.jump-mangasho.com/award/shinsekai/", "JUMP 新世界漫画賞 応募要項", false, D2), src("https://www.jump-mangasho.com/", "ジャンプの漫画賞 一覧")]
       },
       {
         id: "shogakukan_shinjin_comic_taisho", title: "第 100 回 小学館新人コミック大賞", short: "小学館新人コミック大賞",
@@ -558,7 +559,7 @@
         usual: "季節ごとのコンテスト（春・夏・秋・冬）", result: "「アフタヌーン」2027 年 6 月号（4 月 23 日発売）などで発表",
         summary: "講談社アフタヌーンが季節ごとに開く新人賞。ページ数の上限がなく、ジャンルも問わない。",
         cautions: ["結果が出る前に同じ作品をほかの新人賞に出さない", "郵送は消印でなく必着", "最終候補に備えて、発表まで原稿データを手元に残す"],
-        sources: [src("https://afternoon.kodansha.co.jp/award/", "アフタヌーン四季賞 応募要項")]
+        sources: [src("https://afternoon.kodansha.co.jp/award/", "アフタヌーン四季賞 応募要項", false, D2)]
       },
       {
         id: "jump_rookie_monthly_award", title: "ジャンプルーキー！ 月間ルーキー賞（2026 年 12 月期）", short: "月間ルーキー賞",
@@ -572,12 +573,14 @@
         usual: "毎月（月末締切）", result: "翌月の中旬にジャンプルーキー！で発表",
         summary: "漫画投稿サイト「ジャンプルーキー！」の月例賞。投稿するだけで対象になり、ランキング上位の作品を編集部が審査する。",
         cautions: [
+          "毎月ある。この回を過ぎたら、次の月の 1 日〜月末の投稿が次の回の対象になる",
+          "2026-12-21 から、投稿のときに、刺激の強い性的な表現・残虐な表現・生成 AI の出力をそのまま半分以上使っているか、の 3 つを自分で申告する",
           "商業誌に発表済み・単行本が出ている作品は、最終候補に残っても対象外になることがある",
           "発表に要る権利が他社にある作品は受賞できない",
           "受賞作は掲載の後 1 年間、出版・公衆送信・二次利用の権利を集英社が優先して持つ",
           "新作読切の掲載権を使って載せた後 1 年間は、同じ・よく似た作品をほかの媒体で配信できない"
         ],
-        sources: [src("https://rookie.shonenjump.com/ranking/about", "月間ルーキー賞について"), src("https://rookie.shonenjump.com/etc/entry/faq", "ジャンプルーキー！ よくある質問")]
+        sources: [src("https://rookie.shonenjump.com/ranking/about", "月間ルーキー賞について", false, D2), src("https://rookie.shonenjump.com/etc/entry/faq", "ジャンプルーキー！ よくある質問")]
       },
       {
         id: "jumptoon_gensakusha_taisho", title: "ジャンプ TOON マンガ原作者大賞", short: "TOON 原作者大賞",
@@ -598,16 +601,16 @@
       {
         id: "hanayume_hmc", title: "HMC 花とゆめまんが家コース", short: "HMC 花とゆめ",
         who: ["any"], host: "pub", org: "白泉社「花とゆめ」", cat: "manga",
-        prize: "賞金の額は公式のページで読めなかった。希望者には原稿の返却と批評", max: null, prizeShort: "批評つきの月例賞",
+        prize: "賞金の額の一覧は公式のページで読めなかった。成績発表の例では、優秀賞 20 万円と副賞、努力賞 15 万円。希望者には原稿の返却と批評", max: null, prizeShort: "批評つきの月例賞",
         form: "原則 16 ページ（数ページの増減は可）、ギャグは 4 ページ以上。タイトルページを含む。完成原稿だけ。Web 応募は 1 ファイル 200 MB まで（ZIP を推奨）",
         cond: "年齢・性別を問わない。未発表のオリジナル。ネーム・下絵・未完成の原稿は審査しない。受賞していなければ他誌に投稿した作品も可。AI を使った作品は審査しない（画像・文章の生成、構図の生成、下書きの補助を含む）",
         fee: NOFEE, how: "Web の応募フォームか郵送（元払い）",
-        call: "2026 年 12 月の回", deadline: "2026-12-10", time: "当日消印有効",
-        deadlineNote: "公式の決まりは「毎月 10 日」で、この日付はそこから出した 12 月の回。曜日の都合で前後することがあり、遅れた作品は次の回にくりこし",
+        call: "2027 年 1 月の回", deadline: "2027-01-10", time: "当日消印有効",
+        deadlineNote: "公式の決まりは「毎月 10 日」で、この日付はそこから出した 1 月の回（日曜にあたる。ずれるかは未確認）。曜日の都合で前後することがあり、遅れた作品は次の回にくりこし",
         usual: "毎月 10 日締切", result: "締切の翌月 20 日発売の「花とゆめ」誌上で発表",
         summary: "少女まんが家を送り出すための「花とゆめ」の月例賞。短いページ数で応募でき、希望すれば批評がもらえる。",
         cautions: ["AI を使った制作工程は全部、審査の対象外", "原稿の返却と批評は、成績発表の後およそ 2 か月かかる", "郵送の事故による破損・紛失は編集部が責任を負わない。控えを取っておく"],
-        sources: [src("https://magazine.hanayume.com/apply_hmc/", "HMC 花とゆめまんが家コース 応募要項")]
+        sources: [src("https://magazine.hanayume.com/apply_hmc/", "HMC 花とゆめまんが家コース 応募要項", false, D2)]
       },
       {
         id: "kirara_manga_boshu", title: "まんがタイムきらら編集部 漫画家募集（4 コマ・ストーリー）", short: "きらら 随時募集",

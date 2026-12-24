@@ -337,12 +337,19 @@
   function renderWords(tp) {
     const d = data[tp.id];
     if (!d) { $("browseNote").textContent = "⚠️ " + tp.full + "のデータを読めませんでした（ネットにつないで開き直してください）。"; $("browseList").innerHTML = ""; return; }
-    const r = C.browse(tp.id, d, today(), { q: $("browseQ").value, ended: $("browseEnded").checked });
+    // 地域と並べ方（#200）: 都道府県の付いた物がある種類だけ、欄を出す。選んだ地域が次の種類に無ければ「すべて」に戻る。選び方は覚えない
+    const areas = C.browseAreas(tp.id, d);
+    $("browseBy").hidden = !areas.length;
+    const r = C.browse(tp.id, d, today(), { q: $("browseQ").value, ended: $("browseEnded").checked, area: $("browseArea").value, sort: $("browseSort").value });
+    $("browseArea").innerHTML = '<option value="all">地域: すべて</option><option value="national">地域: 全国の物だけ</option>' +
+      areas.map((p) => '<option value="' + esc(p[0]) + '">' + esc(p[0]) + "（" + p[1] + "）＋ 全国</option>").join("");
+    $("browseArea").value = r.area;
     const o = C.overview(tp.id, d, today());
-    $("browseNote").textContent = tp.icon + " " + tp.full + ": " + (r.words.length ? "「" + r.words.join(" ") + "」に合う " + r.matched + " 件／" : "") + "全部 " + r.total + " 件" +
+    const by = (r.words.length ? "「" + r.words.join(" ") + "」" : "") + (r.area === "all" ? "" : "［" + (r.area === "national" ? "全国の物だけ" : r.area + " ＋ 全国") + "］");
+    $("browseNote").textContent = tp.icon + " " + tp.full + ": " + (by ? by + "に合う " + r.matched + " 件／" : "") + "全部 " + r.total + " 件" +
       (tp.dated ? "（いま使える " + o.open + "）" : "") + "。出しているのは " + r.cards.length + " 件" + (r.hiddenEnded ? "（終わった " + r.hiddenEnded + " 件を隠しています）" : "") +
       "・調べた日 " + (o.asof || "不明") + "。";
-    $("browseList").innerHTML = r.cards.length ? r.cards.map(browseCard).join("") : '<li class="pick gone"><p class="note">合う物がありません。言葉を減らすか、「終わった物も出す」を試してください。</p></li>';
+    $("browseList").innerHTML = r.cards.length ? r.cards.map(browseCard).join("") : '<li class="pick gone"><p class="note">合う物がありません。言葉を減らすか、地域を「すべて」にするか、「終わった物も出す」を試してください。</p></li>';
   }
   $("browseChips").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-topic]");
@@ -353,6 +360,8 @@
   });
   $("browseQ").addEventListener("input", renderBrowse);
   $("browseEnded").addEventListener("change", renderBrowse);
+  $("browseArea").addEventListener("change", renderBrowse);
+  $("browseSort").addEventListener("change", renderBrowse);
 
   // ---- 設定 ----
   function renderSettings() {

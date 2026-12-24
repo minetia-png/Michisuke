@@ -11,7 +11,7 @@
   const M = typeof module !== "undefined" && module.exports ? require("./claude_models.js") : root.CL_CLAUDE;
 
   // アプリのバージョン。sw.js の VERSION と同じ文字にする（テストで確かめる）。中身を変えたら両方を上げる。
-  const APP_VERSION = "crypto_lab_michi-v7";
+  const APP_VERSION = "crypto_lab_michi-v8";
   function parseSwVersion(text) {
     const m = /const VERSION = "([^"]+)"/.exec(String(text || ""));
     return m ? m[1] : null;
@@ -361,23 +361,46 @@
     }
     return typeof x.max === "number" ? x.max : 0;
   }
+  // 地域（#200。言葉で探すの選ぶ欄）。北から順。チャージは area.pref、研究費・税金・公募は area（都道府県の名前）。書いていない物は全国
+  const PREFS = ["北海道", "青森県", "岩手県", "宮城県", "秋田県", "山形県", "福島県", "茨城県", "栃木県", "群馬県", "埼玉県", "千葉県", "東京都", "神奈川県",
+    "新潟県", "富山県", "石川県", "福井県", "山梨県", "長野県", "岐阜県", "静岡県", "愛知県", "三重県", "滋賀県", "京都府", "大阪府", "兵庫県", "奈良県", "和歌山県",
+    "鳥取県", "島根県", "岡山県", "広島県", "山口県", "徳島県", "香川県", "愛媛県", "高知県", "福岡県", "佐賀県", "長崎県", "熊本県", "大分県", "宮崎県", "鹿児島県", "沖縄県"];
+  const prefRank = (p) => { const k = PREFS.indexOf(p); return k < 0 ? PREFS.length : k; };
+  /** 項目の都道府県の名前。全国の物は ""。 */
+  function areaOf(topicId, item) {
+    const x = obj(item);
+    return topicId === "charge" ? str(obj(x.area).pref, 10) : str(x.area, 10);
+  }
+  /** 地域の選ぶ欄に出す都道府県と件数 [[名前, 数]]（データに出てくる物だけ。北から順）。無ければ空（欄を出さない）。 */
+  function browseAreas(topicId, data) {
+    const n = {};
+    for (const x of itemsOf(topicId, data)) { const p = areaOf(topicId, x); if (p) n[p] = (n[p] || 0) + 1; }
+    return Object.keys(n).sort((a, b) => prefRank(a) - prefRank(b) || (a < b ? -1 : 1)).map((p) => [p, n[p]]);
+  }
   /**
-   * キーなしの一覧 { cards: [{ id, title, head, state, sub, url, searchOnly, bits }], total（種類の全部）, matched（言葉に合った数）, hiddenEnded（隠した終わった物）, words }。
+   * キーなしの一覧 { cards: [{ id, title, head, state, sub, url, searchOnly, bits }], total（種類の全部）, matched（言葉に合った数）, hiddenEnded（隠した終わった物）, words, area }。
    * 並びは、いま使える → これから → いつでも → 期限が未確認 → 終わった、同じ中では還元率・金額の大きい順、同じならデータの順。
    * o.q: 探す言葉（全部の語を含むものだけ）。o.ended: 終わった物も出すなら true。
+   * o.area（#200）: "all"（既定）・"national"（全国の物だけ）・都道府県の名前（全国の物 ＋ その都道府県の物）。その種類のデータに無い名前は "all" と同じ。
+   * o.sort（#200）: "area" なら、都道府県を北から順にまとめる（全国の物は後ろ。同じ地域の中は上の並び）。返す area は、当てた地域。
    */
   function browse(topicId, data, today, o) {
     const d = obj(data), items = itemsOf(topicId, d), words = browseWords(obj(o).q), withEnded = obj(o).ended === true;
+    const want = str(obj(o).area, 10), byArea = obj(o).sort === "area";
+    const area = want === "national" || browseAreas(topicId, d).some((p) => p[0] === want) ? want : "all";
     const rows = [];
     items.forEach((x, i) => {
+      const pref = areaOf(topicId, x);
+      if (area !== "all" && pref && pref !== area) return;
       if (words.length) { const h = haystack(topicId, d, x, today); if (!words.every((w) => h.includes(w))) return; }
       const p = partsOf(topicId, d, x, today);
-      rows.push({ x, p, i, rank: STATE_RANK[p.state.key] === undefined ? 3 : STATE_RANK[p.state.key], v: browseValue(topicId, x) });
+      rows.push({ x, p, i, rank: STATE_RANK[p.state.key] === undefined ? 3 : STATE_RANK[p.state.key], v: browseValue(topicId, x),
+        a: byArea ? (pref ? prefRank(pref) : PREFS.length + 1) : 0 });
     });
     const shown = rows.filter((r) => withEnded || r.p.state.key !== "ended");
-    shown.sort((a, b) => a.rank - b.rank || b.v - a.v || a.i - b.i);
+    shown.sort((a, b) => a.a - b.a || a.rank - b.rank || b.v - a.v || a.i - b.i);
     const cards = shown.slice(0, BROWSE_MAX).map((r) => Object.assign(cardOf(topicId, d, r.p.id, today) || {}, { bits: r.p.bits.filter((b) => !/^道筋 /.test(b)).slice(0, 6) }));
-    return { cards, total: items.length, matched: rows.length, hiddenEnded: rows.length - shown.length, words };
+    return { cards, total: items.length, matched: rows.length, hiddenEnded: rows.length - shown.length, words, area };
   }
 
   // ---- 道具（AI が、項目の全部の中身を頼む。この端末のデータから返す。通信しない）----
@@ -519,7 +542,7 @@
     validModel, validKey, buildRequest, safeUrl, cut,
     dateOf, localDate, dayNum, daysLeft, dateLabel, leftText, yen,
     itemsOf, nodeName, stateOf, partsOf, lineOf, hopLine, fullOf, catalog, overview, cardOf,
-    BROWSE_MAX, browseWords, browse,
+    BROWSE_MAX, browseWords, browseAreas, browse,
     READ_TOOL, toolsFor, runTool,
     rules, systemFor, validProfile, userText, historyMessages,
     readReply, toolResults, splitReply, parseAnswer, esc,
