@@ -140,7 +140,7 @@
         messages.push({ role: "assistant", content: v.content }, C.toolResults(rep.uses, results));
         continue;
       }
-      if (!rep.text.trim()) throw new Error("AI の返事に文がありませんでした。もう一度送ってください");
+      if (!rep.text.trim()) throw new Error(rep.cut ? "AI の返事が、文を書き始める前に長さの上限で切れました。もう一度送ってください" : "AI の返事に文がありませんでした。もう一度送ってください");
       return { text: rep.text, cut: rep.cut, reads };
     }
   }

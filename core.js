@@ -11,7 +11,7 @@
   const M = typeof module !== "undefined" && module.exports ? require("./claude_models.js") : root.CL_CLAUDE;
 
   // アプリのバージョン。sw.js の VERSION と同じ文字にする（テストで確かめる）。中身を変えたら両方を上げる。
-  const APP_VERSION = "crypto_lab_michi-v6";
+  const APP_VERSION = "crypto_lab_michi-v7";
   function parseSwVersion(text) {
     const m = /const VERSION = "([^"]+)"/.exec(String(text || ""));
     return m ? m[1] : null;
@@ -24,7 +24,7 @@
   function shortVersion(v) { return String(v || "").replace(/^crypto_lab_michi-/, ""); }
 
   const ENDPOINT = "https://api.anthropic.com/v1/messages";
-  const MAX_TOKENS = 4000;
+  const MAX_TOKENS = 6000;   // 考える分もここから使うので、返事の長さより多めに取る
   const MAX_INPUT = 2000;        // 1 回の文の長さ
   const MAX_PROFILE = 400;       // 設定の「使う人の前提」の長さ
   const MAX_CHAT = 300;          // この端末に置く会話の数（6 つの種類の合計。超えたら古いものから落とす）
