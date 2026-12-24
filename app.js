@@ -6,6 +6,7 @@
 "use strict";
 (function () {
   const C = window.CL_MICHI;
+  const M = window.CL_CLAUDE;   // モデルの系統と版（claude_models.js）
   const $ = (id) => document.getElementById(id);
   const esc = C.esc;
 
@@ -65,7 +66,7 @@
 
   // ---- 状態 ----
   // topic: いま相談している種類。profile: 使う人の前提（相談のたびに AI に送る）
-  let settings = { apiKey: "", model: C.DEFAULT_MODEL, profile: "", topic: C.TOPICS[0].id };
+  let settings = { apiKey: "", model: C.DEFAULT_MODEL, modelV: M.MODEL_V, profile: "", topic: C.TOPICS[0].id };
   let spend = { usd: 0, calls: 0 };
   let chat = [];            // 会話（古い順。6 つの種類の全部）: { id, at, topic, role: user・assistant, text, picks: [{id, why}], reads, bad }
   let busy = false;
@@ -109,13 +110,16 @@
   }
 
   // ---- AI に送る。道具（read_items）を頼まれたら、この端末のデータから返して続ける。返すのは { text, cut, reads: 読んだ id } ----
+  /** 送る時に使うモデルの版（系統を選んでいれば、いちばん新しい版）。 */
+  const pickModel = () => M.resolve(settings.model, settings.apiKey);
   async function callAi(o) {
+    const model = o.model || await pickModel();   // 続きを頼む間も同じ版のまま（前の返事の考えは、同じモデルにしか返せない）
     const messages = o.messages.slice();
     const reads = [];
     for (let round = 0; ; round++) {
       // 道具の往復が上限に着いたら、道具を使わずに答えてもらう
       const last = round >= C.TOOL_ROUNDS;
-      const r = C.buildRequest(settings, Object.assign({}, o, { messages, toolChoice: last ? { type: "none" } : null }));
+      const r = C.buildRequest(Object.assign({}, settings, { model }), Object.assign({}, o, { messages, toolChoice: last ? { type: "none" } : null }));
       let res;
       try {
         res = await fetch(r.url, { method: "POST", headers: r.headers, body: JSON.stringify(r.body), credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store" });
@@ -221,12 +225,13 @@
     let reading = 0;
     const tick = setInterval(() => { $("chatMsg").textContent = (reading ? "📖 データの細かい中身を読んでいます（" + reading + " 件）… " : "💬 考えています… ") + Math.round((Date.now() - t0) / 1000) + " 秒"; }, 500);
     try {
-      const rep = await callAi({ system: C.systemFor(tp.id, cat), maxTokens: C.MAX_TOKENS, tools: C.toolsFor(cat),
+      const model = await pickModel();
+      const rep = await callAi({ model, system: C.systemFor(tp.id, cat), maxTokens: C.MAX_TOKENS, tools: C.toolsFor(cat),
         messages: hist.concat([{ role: "user", content: C.userText(text, settings.profile, day) }]),
         run: (u) => C.runTool(tp.id, d, u.name, u.input, day), onRead: (ids) => { reading = ids.length; } });
       const got = C.parseAnswer(rep.text, cat.ids);
       await keepChat({ id: C.newId(), at: Date.now(), topic: tp.id, role: "assistant", text: got.text + (rep.cut ? "\n（返事が長くて、途中で切れました）" : ""),
-        picks: got.picks, reads: rep.reads, bad: got.bad, model: settings.model });
+        picks: got.picks, reads: rep.reads, bad: got.bad, model });
       $("chatMsg").textContent = "";
     } catch (e) {
       $("chatMsg").textContent = "";
@@ -412,7 +417,7 @@
   });
 
   // ---- 最新か確かめる（しらせ番と同じ形）----
-  const PAGE_FILES = ["./", "index.html", "core.js", "app.js", "style.css", "routes.css", "manifest.webmanifest", "icon.svg", "icon-maskable.svg"];
+  const PAGE_FILES = ["./", "index.html", "claude_models.js", "core.js", "app.js", "style.css", "routes.css", "manifest.webmanifest", "icon.svg", "icon-maskable.svg"];
   $("checkVer").addEventListener("click", async () => {
     const msg = $("verMsg");
     if (location.protocol === "file:") { msg.textContent = "📁 ファイルから開いているので確かめられません"; return; }
@@ -487,7 +492,7 @@
     watchUpdate();
     touchIcon();
     const s = await get("kv", "settings").catch(() => null);
-    if (s && typeof s === "object") settings = { apiKey: typeof s.apiKey === "string" ? s.apiKey : "", model: C.validModel(s.model) ? s.model : C.DEFAULT_MODEL,
+    if (s && typeof s === "object") settings = { apiKey: typeof s.apiKey === "string" ? s.apiKey : "", model: M.loadModel(s), modelV: M.MODEL_V,
       profile: C.validProfile(s.profile), topic: C.validTopic(s.topic) };
     const sp = await get("kv", "spend").catch(() => null);
     if (sp && typeof sp === "object") spend = { usd: +sp.usd || 0, calls: +sp.calls || 0 };

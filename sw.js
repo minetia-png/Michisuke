@@ -4,8 +4,8 @@
 // Anthropic の API への送信（ほかの住所）には手を出さない。裏では何もしない。
 // FILES や中身を変えたら VERSION を上げる（core.js の APP_VERSION も同じ文字に）。
 "use strict";
-const VERSION = "crypto_lab_michi-v4";   // core.js の APP_VERSION と同じにする
-const FILES = ["./", "index.html", "core.js", "app.js", "style.css", "routes.css", "manifest.webmanifest", "icon.svg", "icon-maskable.svg"];
+const VERSION = "crypto_lab_michi-v6";   // core.js の APP_VERSION と同じにする
+const FILES = ["./", "index.html", "claude_models.js", "core.js", "app.js", "style.css", "routes.css", "manifest.webmanifest", "icon.svg", "icon-maskable.svg"];
 
 self.addEventListener("install", (e) => {
   // 取り置きに入れるファイルは、HTTP の取り置きを通さずにネットから取る（古い中身のまま新しい版の取り置きができるのを防ぐ）
