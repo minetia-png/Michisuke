@@ -11,7 +11,7 @@
   const M = typeof module !== "undefined" && module.exports ? require("./claude_models.js") : root.CL_CLAUDE;
 
   // アプリのバージョン。sw.js の VERSION と同じ文字にする（テストで確かめる）。中身を変えたら両方を上げる。
-  const APP_VERSION = "crypto_lab_michi-v9";
+  const APP_VERSION = "crypto_lab_michi-v10";
   function parseSwVersion(text) {
     const m = /const VERSION = "([^"]+)"/.exec(String(text || ""));
     return m ? m[1] : null;
@@ -218,7 +218,13 @@
       if (shut && t && (/T/.test(String(c.at)) ? shut < t : shut <= t)) return mk("ended", "受付終了（" + (str(c.text, 60) || shut) + "）");
       if (from && t && from > t) return mk("before", "これから（" + from + " から" + (to ? " " + to + " まで" : "") + "）");
       if (to) return mk("open", to + " まで" + left(to));
-      return x.monthly ? mk("open", "毎月") : mk("any", "期間の決まりなし");
+      if (!x.monthly) return mk("any", "期間の決まりなし");
+      // 毎月の受付（fromDay〜toDay。fromDay のほうが大きければ翌月の toDay まで）は、今日がその間のときだけ「使える」（チャージルートの monthlyWindow と同じ。#201）
+      const a = x.monthly.fromDay, b = x.monthly.toDay, day = t ? +t.slice(8, 10) : 0;
+      if (!(a >= 1 && b >= 1)) return mk("open", "毎月");
+      const span = "毎月 " + a + " 日〜" + (a > b ? "翌月 " : "") + b + " 日";
+      const on = !day || (a > b ? day >= a || day <= b : day >= a && day <= b);
+      return on ? mk("open", span) : mk("before", "これから（" + span + "）");
     }
     const word = topicId === "tax" ? "期限" : "締切";
     const dl = dateOf(x.deadline), op = dateOf(x.opens);

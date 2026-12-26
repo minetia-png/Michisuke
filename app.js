@@ -496,6 +496,14 @@
     }).catch(() => {});
   }
 
+  // 表に戻ったときに日付が変わっていたら、「いま使える」「終わった」を今日で数え直す（しらせ番の wake と同じ考え。設定は書きかけの字があるので描き直さない。#201）
+  let day = today();
+  function wake() {
+    if (document.visibilityState !== "visible" || today() === day) return;
+    day = today();
+    if (ui.tab !== "settings") render();
+  }
+
   // ---- はじめ（何も送らない。データを読んで、前の相談を出すだけ）----
   async function start() {
     watchUpdate();
@@ -509,6 +517,8 @@
       .sort((a, b) => (a.at || 0) - (b.at || 0));
     await loadData();
     show("chat");
+    document.addEventListener("visibilitychange", wake);
+    window.addEventListener("pageshow", wake);
   }
   start().catch((err) => { document.body.textContent = "起動できませんでした: " + err; });
 })();

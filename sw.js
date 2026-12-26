@@ -4,12 +4,27 @@
 // Anthropic の API への送信（ほかの住所）には手を出さない。裏では何もしない。
 // FILES や中身を変えたら VERSION を上げる（core.js の APP_VERSION も同じ文字に）。
 "use strict";
-const VERSION = "crypto_lab_michi-v9";   // core.js の APP_VERSION と同じにする
+const VERSION = "crypto_lab_michi-v10";   // core.js の APP_VERSION と同じにする
 const FILES = ["./", "index.html", "claude_models.js", "core.js", "app.js", "style.css", "routes.css", "manifest.webmanifest", "icon.svg", "icon-maskable.svg"];
+
+// ルートのデータと本体の画面は FILES に無いので、前の版の取り置きにある住所を新しく取り直して入れる（前の取り置きは activate で消すため、
+// 更新のすぐあとにつながらない所で開くと「データを読めませんでした」になった。#201）。取れなければ前の中身を写す。どちらも駄目でも入れ替えは止めない
+async function carryData(c) {
+  for (const k of await caches.keys()) {
+    if (!k.startsWith("crypto_lab_michi-") || k === VERSION) continue;
+    const old = await caches.open(k);
+    const reqs = (await old.keys()).filter((r) => /\/(data|src)\/[^/]+$/.test(new URL(r.url).pathname));
+    await Promise.all(reqs.map(async (r) => {
+      const now = await fetch(r.url, { cache: "reload" }).catch(() => null);
+      const res = now && now.ok ? now : await old.match(r);
+      if (res) await c.put(r.url, res);
+    }));
+  }
+}
 
 self.addEventListener("install", (e) => {
   // 取り置きに入れるファイルは、HTTP の取り置きを通さずにネットから取る（古い中身のまま新しい版の取り置きができるのを防ぐ）
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: "reload" }))).then(() => carryData(c).catch(() => {}))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (e) => {
